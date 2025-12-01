@@ -6,7 +6,19 @@ import { ComparisonDetail } from './components/ComparisonDetail';
 
 // 根据 URL 路径决定渲染哪个组件
 const App: React.FC = () => {
-  const path = window.location.pathname;
+  // 获取当前路径，移除 base 路径前缀（/OA/）
+  let path = window.location.pathname;
+  const basePath = '/OA';
+  
+  // 如果路径以 base 路径开头，移除它
+  if (path.startsWith(basePath)) {
+    path = path.substring(basePath.length) || '/';
+  }
+  
+  // 确保路径以 / 开头
+  if (!path.startsWith('/')) {
+    path = '/' + path;
+  }
   
   console.log('Current path:', path);
   

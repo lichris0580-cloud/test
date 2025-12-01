@@ -42,13 +42,15 @@ export const ComparisonDetail: React.FC = () => {
         } else {
           // 如果没有数据，返回对比页面
           const currentUrl = new URL(window.location.href);
-          currentUrl.pathname = '/comparison';
+          const basePath = '/OA';
+          currentUrl.pathname = basePath + '/comparison';
           window.location.href = currentUrl.toString();
         }
       } catch (error) {
         console.error('加载文件信息失败:', error);
         const currentUrl = new URL(window.location.href);
-        currentUrl.pathname = '/comparison';
+        const basePath = '/OA';
+        currentUrl.pathname = basePath + '/comparison';
         window.location.href = currentUrl.toString();
       }
     };

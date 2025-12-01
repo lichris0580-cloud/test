@@ -402,7 +402,9 @@ export const DocumentComparison: React.FC = () => {
                                 
                                 // 在新标签页中打开详情页面
                                 const currentUrl = new URL(window.location.href);
-                                currentUrl.pathname = '/comparison/detail';
+                                // 确保路径包含 base 路径 /OA/
+                                const basePath = '/OA';
+                                currentUrl.pathname = basePath + '/comparison/detail';
                                 window.open(currentUrl.toString(), '_blank');
                               } catch (error) {
                                 console.error('文件处理失败:', error);
