@@ -1,31 +1,6 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <title>Redirecting...</title>
-    <script>
-      // GitHub Pages 404 重定向处理
-      // 获取当前路径
-      var path = window.location.pathname;
-      
-      // 如果不在 /OA/ 路径下，重定向到 /OA/
-      if (!path.startsWith('/OA/')) {
-        // 保留查询参数和哈希
-        var search = window.location.search;
-        var hash = window.location.hash;
-        var redirectPath = '/OA/' + path.replace(/^\//, '');
-        if (redirectPath === '/OA/') {
-          redirectPath = '/OA';
-        }
-        window.location.replace(redirectPath + search + hash);
-      } else {
-        // 如果在 /OA/ 路径下，加载应用
-        window.location.replace('/OA/index.html' + window.location.search + window.location.hash);
-      }
-    </script>
-  </head>
-  <body>
-    <p>正在重定向...</p>
-  </body>
-</html>
+<!-- 
+  这个文件会在构建时被 dist/index.html 替换
+  构建流程会将 dist/index.html 复制为 dist/404.html
+  这样 GitHub Pages 的 404 页面就能正确加载 React 应用了
+-->
 
