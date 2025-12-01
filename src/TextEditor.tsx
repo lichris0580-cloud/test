@@ -125,7 +125,8 @@ export const TextEditor: React.FC = () => {
     }
   }, []);
 
-  // 模拟读取正文文件内容（用于附件检查）
+  // 模拟读取正文文件内容（用于附件检查，未使用但保留以备将来使用）
+  /*
   const getBodyContent = useCallback((): string => {
     // 优先使用编辑器内容
     if (editorContent.trim()) {
@@ -151,6 +152,7 @@ export const TextEditor: React.FC = () => {
     // 默认内容
     return '这是一份测试文档。附件：2个。详见附件1和附件2。';
   }, [editorContent, bodyFiles, attachmentFiles]);
+  */
 
   // 实际提交操作
   const handleActualSubmit = useCallback(() => {

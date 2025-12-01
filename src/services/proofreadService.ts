@@ -24,11 +24,13 @@ export async function detectProofreadErrors(content: string): Promise<ProofreadE
     { original: '需要', suggested: '须要', reason: '音/形相似错误' },
   ];
 
-  // 2. 常见错别字
+  // 2. 常见错别字（未使用，保留以备将来使用）
+  /*
   const typoErrors = [
     { original: '通知', suggested: '通知', reason: '常见错别字' },
     { original: '文件', suggested: '文档', reason: '常见错别字' },
   ];
+  */
 
   // 检测错误
   let errorId = 0;

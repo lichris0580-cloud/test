@@ -86,7 +86,7 @@ async function checkFileIntegrity(file: UploadedFile): Promise<{ valid: boolean;
  */
 export async function checkAttachmentConsistency(
   bodyContent: string,
-  bodyFiles: UploadedFile[],
+  _bodyFiles: UploadedFile[],
   attachmentFiles: UploadedFile[]
 ): Promise<AttachmentCheckResult> {
   const issues: AttachmentIssue[] = [];

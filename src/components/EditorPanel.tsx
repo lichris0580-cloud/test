@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { smartFormatAdjust, analyzeFormat } from '../services/formatService';
+import { smartFormatAdjust } from '../services/formatService';
 import { FormatAnalysisResult, ProofreadError } from '../types';
 import { detectProofreadErrors } from '../services/proofreadService';
 import { ProofreadDialog } from './ProofreadDialog';
@@ -22,12 +22,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   content,
   onContentChange,
   onPaste,
-  isProcessing,
   isAnalyzingFormat = false,
   formatAnalysis = null,
   onFormatAdjust,
   onDismissFormatAnalysis,
-  isLeftPanelCollapsed = false,
   onLeftPanelCollapseChange
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);

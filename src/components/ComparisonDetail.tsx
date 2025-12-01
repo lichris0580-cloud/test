@@ -19,7 +19,7 @@ export const ComparisonDetail: React.FC = () => {
   const [selectedDifference, setSelectedDifference] = useState<string | null>(null);
   const [differences, setDifferences] = useState<DifferenceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage] = useState(1);
   const totalPages = 6;
 
   // 从 sessionStorage 加载文件信息

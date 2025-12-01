@@ -84,7 +84,6 @@ export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({
     }
   };
   const onFieldChangeRef = useRef(onFieldChange);
-  const lastTitleRef = useRef<string>('');
   const onFileRecognizedRef = useRef(onFileRecognized);
   const onFileRecognitionStartRef = useRef(onFileRecognitionStart);
   const fieldsRef = useRef(fields);
@@ -125,7 +124,8 @@ export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({
   ], [bodyFiles.length, attachmentFiles.length, referenceFiles.length]);
 
   // 模拟读取文件内容
-  const simulateFileContent = (fileName: string, isEnglish: boolean = false): string => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const simulateFileContent = (_fileName: string, isEnglish: boolean = false): string => {
     if (isEnglish) {
       // 英文文件内容
       return `Title: Notice on 2024 Annual Work Summary
@@ -153,7 +153,8 @@ Please complete the writing and submission of the work summary according to the 
     }
   };
 
-  // 模拟文件上传
+  // 模拟文件上传（未使用，已注释）
+  /*
   const simulateFileUpload = (fileType: 'body' | 'attachment' | 'reference'): UploadedFile => {
     let fileName: string;
     let fileType_ext: string;
@@ -184,6 +185,7 @@ Please complete the writing and submission of the work summary according to the 
       uploadTime: new Date()
     };
   };
+  */
 
   // 处理文件选择
   const handleFileSelect = (fileType: 'body' | 'attachment' | 'reference') => {
@@ -513,11 +515,14 @@ Please complete the writing and submission of the work summary according to the 
     }
   };
 
+  // 格式化文件大小（未使用，已注释）
+  /*
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
   };
+  */
 
   const getFileIcon = (type: string): string => {
     // 使用红色PDF图标样式

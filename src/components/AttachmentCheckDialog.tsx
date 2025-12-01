@@ -1,5 +1,5 @@
 import React from 'react';
-import { AttachmentIssue } from '../types';
+import { AttachmentIssue } from '../services/attachmentCheckService';
 import './AttachmentCheckDialog.css';
 
 interface AttachmentCheckDialogProps {
@@ -13,7 +13,7 @@ export const AttachmentCheckDialog: React.FC<AttachmentCheckDialogProps> = ({
   onIgnore,
   onCancel
 }) => {
-  const getIssueIcon = (type: AttachmentIssue['type']): React.ReactNode => {
+  const getIssueIcon = (_type: AttachmentIssue['type']): React.ReactNode => {
     // 使用SVG图标，匹配图片中的橙色警告图标样式（三角形+感叹号）
     const WarningIcon = () => (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">

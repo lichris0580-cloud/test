@@ -145,8 +145,8 @@ function calculateDifferenceRate(originalText: string, comparisonText: string): 
  */
 function generateDifferenceDetails(
   differenceRate: number,
-  originalFileName: string,
-  comparisonFileName: string
+  _originalFileName: string,
+  _comparisonFileName: string
 ): string {
   if (differenceRate < 5) {
     return `文档内容高度相似，主要差异可能在于格式或细微的文字调整。`;
@@ -177,8 +177,8 @@ export interface DifferenceItem {
  * @returns 差异项列表
  */
 export async function getComparisonDetails(
-  originalFile: File,
-  comparisonFile: File
+  _originalFile: File,
+  _comparisonFile: File
 ): Promise<DifferenceItem[]> {
   // 模拟加载延迟
   await new Promise(resolve => setTimeout(resolve, 1500));

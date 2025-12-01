@@ -49,13 +49,16 @@ export const FormPanel: React.FC<FormPanelProps> = ({
   onLanguageDetected,
   onLanguageDetecting,
   isDetectingLanguage = false,
-  languageMessage = null,
-  onSubmit,
-  isCheckingAttachments = false
+  languageMessage = null
 }) => {
+  // 未使用的函数，保留以备将来使用
+  /*
+  // 未使用的函数，保留以备将来使用
+  /*
   const getFillableField = (fieldId: string): FillableField | undefined => {
     return fillableFields.find(f => f.fieldId === fieldId);
   };
+  */
 
   const renderField = (field: FormField) => {
     const isEmpty = !field.value;
@@ -138,10 +141,10 @@ export const FormPanel: React.FC<FormPanelProps> = ({
   }> = ({
     groupName,
     groupFields,
-    hasFillableFields,
-    groupFillableFields,
-    fields,
-    onFillField,
+    hasFillableFields: _hasFillableFields,
+    groupFillableFields: _groupFillableFields,
+    fields: _fields,
+    onFillField: _onFillField,
     renderField
   }) => {
     const [showFillMenu, setShowFillMenu] = useState(false);
@@ -240,8 +243,8 @@ export const FormPanel: React.FC<FormPanelProps> = ({
     onLanguageDetecting?: () => void;
   }> = React.memo(({ 
     onFieldChange, 
-    fields, 
-    onFillField, 
+    fields: _fields, 
+    onFillField: _onFillField, 
     onFileRecognized, 
     onFileRecognitionStart, 
     setPasteDetected, 

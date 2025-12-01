@@ -160,7 +160,7 @@ function formatHeadings(content: string): string {
   const formattedLines: string[] = [];
   let prevWasHeading = false;
   
-  lines.forEach((line, index) => {
+  lines.forEach((line, _index) => {
     const trimmed = line.trim();
     
     // 识别标题模式
@@ -209,7 +209,7 @@ function formatLists(content: string): string {
   let listIndex = 1;
   let inList = false;
   
-  const formattedLines = lines.map((line, index) => {
+  const formattedLines = lines.map((line, _index) => {
     const trimmed = line.trim();
     
     // 识别列表项：-、*、•、数字编号等
