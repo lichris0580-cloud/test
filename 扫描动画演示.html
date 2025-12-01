@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>格式调整扫描动画效果演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'SimSun', '宋体', sans-serif;
+            background: #f0f0f0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #ffffff;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            background: #ffffff;
+        }
+
+        .toolbar-button {
+            padding: 6px 16px;
+            border: 1px solid #d0d0d0;
+            background: #ffffff;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .toolbar-button:hover:not(:disabled) {
+            background: #f5f5f5;
+            border-color: #b0b0b0;
+        }
+
+        .toolbar-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .button-spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(0, 0, 0, 0.3);
+            border-top-color: #333;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .editor-content {
+            position: relative;
+            padding: 20px;
+            padding-left: 40px;
+            background: #f0f0f0;
+            min-height: 500px;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 0;
+            font-size: 14px;
+            font-family: 'SimSun', '宋体', 'STSong', serif;
+            line-height: 1.8;
+            background: #ffffff;
+            outline: none;
+            resize: vertical;
+        }
+
+        .editor-textarea:focus {
+            outline: none;
+            border-color: #e0e0e0;
+        }
+
+        /* 格式调整扫描动画 */
+        .format-scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .format-scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(0, 105, 172, 0.4);
+            box-shadow: 
+                0 2px 8px rgba(0, 105, 172, 0.2),
+                0 4px 16px rgba(0, 105, 172, 0.15),
+                0 8px 24px rgba(0, 105, 172, 0.1);
+            animation: scanAnimation 2.5s ease-in-out infinite;
+        }
+
+        @keyframes scanAnimation {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+            5% {
+                opacity: 1;
+            }
+            95% {
+                opacity: 1;
+            }
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            font-size: 14px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: toastSlideIn 0.3s ease-out;
+        }
+
+        .toast.success {
+            background: rgba(32, 197, 73, 0.15);
+            color: #333;
+        }
+
+        .toast.error {
+            background: rgba(255, 107, 53, 0.15);
+            color: #333;
+        }
+
+        .toast-icon {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        @keyframes toastSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .info-panel {
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            padding: 20px 24px;
+        }
+
+        .info-panel h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .info-panel p {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .code-block {
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 12px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            color: #333;
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+
+        .sample-text {
+            color: #999;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>格式调整扫描动画效果演示</h1>
+        </div>
+
+        <div class="toolbar">
+            <button class="toolbar-button" id="formatBtn" onclick="handleFormat()">
+                <span id="formatBtnText">格式调整</span>
+            </button>
+            <button class="toolbar-button" onclick="insertSampleText()">插入示例文本</button>
+            <button class="toolbar-button" onclick="clearEditor()">清空</button>
+        </div>
+
+        <div class="editor-content">
+            <div 
+                class="editor-textarea" 
+                id="editor"
+                contenteditable="true"
+                data-placeholder="在此输入或粘贴文本内容，然后点击"格式调整"按钮查看扫描动画效果..."
+            ></div>
+            
+            <!-- 扫描动画覆盖层 -->
+            <div class="format-scan-overlay" id="scanOverlay" style="display: none;">
+                <div class="format-scan-line"></div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>📖 使用说明</h3>
+            <p>1. 在编辑器中输入或粘贴文本内容</p>
+            <p>2. 点击"格式调整"按钮，观察扫描动画效果</p>
+            <p>3. 动画会在格式调整过程中持续播放（约5-7秒）</p>
+            <p>4. 点击"插入示例文本"可以快速填充测试内容</p>
+            
+            <h3 style="margin-top: 20px;">💡 技术特点</h3>
+            <p>• 纯 CSS 实现，无需 JavaScript 动画库</p>
+            <p>• 使用 <code>@keyframes</code> 和 <code>animation</code> 属性</p>
+            <p>• 动画时长：2.5秒/次，循环播放</p>
+            <p>• 颜色：<code>rgba(0, 105, 172, 0.4)</code> - 半透明蓝色</p>
+            <p>• 三层阴影效果营造深度感</p>
+        </div>
+    </div>
+
+    <script>
+        let isFormatting = false;
+
+        // 处理格式调整
+        function handleFormat() {
+            const editor = document.getElementById('editor');
+            const scanOverlay = document.getElementById('scanOverlay');
+            const formatBtn = document.getElementById('formatBtn');
+            const formatBtnText = document.getElementById('formatBtnText');
+
+            // 检查是否有内容
+            if (!editor.innerText.trim()) {
+                showToast('请先输入或粘贴内容', 'error');
+                return;
+            }
+
+            // 开始格式调整
+            isFormatting = true;
+            scanOverlay.style.display = 'block';
+            formatBtn.disabled = true;
+            formatBtnText.innerHTML = '<span class="button-spinner"></span> 调整中...';
+
+            // 模拟格式调整过程（5-7秒）
+            const duration = 5000 + Math.random() * 2000; // 5-7秒随机
+
+            setTimeout(() => {
+                // 执行格式调整
+                formatText(editor);
+
+                // 结束格式调整
+                isFormatting = false;
+                scanOverlay.style.display = 'none';
+                formatBtn.disabled = false;
+                formatBtnText.textContent = '格式调整';
+
+                showToast('格式调整完成！', 'success');
+            }, duration);
+        }
+
+        // 格式化文本
+        function formatText(editor) {
+            const text = editor.innerText;
+            const lines = text.split('\n');
+            let html = '';
+
+            lines.forEach((line, index) => {
+                const trimmed = line.trim();
+                
+                if (!trimmed) {
+                    html += '<br>';
+                    return;
+                }
+
+                // 检测一级标题
+                const isLevel1Heading = /^[一二三四五六七八九十]+[、.]/.test(trimmed) || 
+                                       /^第[一二三四五六七八九十]+[章节部分]/.test(trimmed) ||
+                                       (/^.{2,30}$/.test(trimmed) && /标题|通知|公告|决定|意见|办法|规定|关于/.test(trimmed));
+
+                // 检测二级标题
+                const isLevel2Heading = /^[（(][一二三四五六七八九十]+[）)]/.test(trimmed) ||
+                                      /^\d+[.、]\s/.test(trimmed);
+
+                if (isLevel1Heading) {
+                    html += `<h1>${trimmed}</h1>`;
+                } else if (isLevel2Heading) {
+                    html += `<h2>${trimmed}</h2>`;
+                } else {
+                    html += `<p style="text-indent: 2em;">${trimmed}</p>`;
+                }
+            });
+
+            editor.innerHTML = html;
+        }
+
+        // 插入示例文本
+        function insertSampleText() {
+            const editor = document.getElementById('editor');
+            const sampleText = `关于召开年度总结会议的通知
+
+一、会议时间
+2024年1月15日上午9:00
+
+二、会议地点
+公司三楼会议室
+
+三、参会人员
+（一）公司领导
+（二）各部门负责人
+（三）项目组代表
+
+四、会议内容
+1. 总结2023年度工作成果
+2. 分析存在的问题和不足
+3. 部署2024年度重点工作
+
+请各部门提前准备相关材料，准时参会。`;
+
+            editor.innerText = sampleText;
+            showToast('示例文本已插入', 'success');
+        }
+
+        // 清空编辑器
+        function clearEditor() {
+            const editor = document.getElementById('editor');
+            editor.innerText = '';
+            editor.innerHTML = '';
+            showToast('编辑器已清空', 'success');
+        }
+
+        // 显示提示消息
+        function showToast(message, type) {
+            // 移除已存在的提示
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            // 创建新提示
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = type === 'success' 
+                ? '<svg class="toast-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" fill="currentColor"/></svg>'
+                : '<svg class="toast-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+            
+            toast.innerHTML = icon + '<span>' + message + '</span>';
+            document.body.appendChild(toast);
+
+            // 3秒后自动移除
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // 处理占位符
+        const editor = document.getElementById('editor');
+        editor.addEventListener('focus', function() {
+            if (this.innerText === this.getAttribute('data-placeholder')) {
+                this.innerText = '';
+            }
+        });
+
+        editor.addEventListener('blur', function() {
+            if (!this.innerText.trim()) {
+                this.innerText = this.getAttribute('data-placeholder');
+            }
+        });
+
+        // 初始化占位符
+        if (!editor.innerText.trim()) {
+            editor.innerText = editor.getAttribute('data-placeholder');
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,388 @@
+import React, { useState, useCallback } from 'react';
+import { FormPanel } from './components/FormPanel';
+import { EditorPanel } from './components/EditorPanel';
+import { AttachmentCheckDialog } from './components/AttachmentCheckDialog';
+import { extractFieldInfo } from './services/aiService';
+import { smartFormatAdjust, analyzeFormat, FormatOptions } from './services/formatService';
+// import { checkAttachmentConsistency } from './services/attachmentCheckService'; // 暂时不使用真实校验
+import { FormField, FillableField, FormatAnalysisResult, UploadedFile } from './types';
+import { AttachmentIssue } from './services/attachmentCheckService';
+import './TextEditor.css';
+
+const initialFields: FormField[] = [
+  // 发文类型 - 两列布局
+  { id: 'company', label: '所在公司', value: '集团公司', required: true, type: 'select', options: ['集团公司', '数科公司', '智科公司'], group: '发文类型', row: 1, span: 1 },
+  { id: 'department', label: '所在部门', value: '集团办', required: true, type: 'select', options: ['集团办', '数科公司', '智科公司', '其他部门'], group: '发文类型', row: 1, span: 1 },
+  { id: 'external', label: '集团外发文', value: '否', required: true, type: 'radio', options: ['是', '否'], group: '发文类型', row: 2, span: 1 },
+  { id: 'level', label: '发文层级', value: '公司', required: true, type: 'radio', options: ['公司', '部门'], group: '发文类型', row: 2, span: 1 },
+  { id: 'seal', label: '使用公章', value: '是', required: true, type: 'radio', options: ['是', '否'], group: '发文类型', row: 3, span: 1 },
+  { id: 'urgency', label: '紧急程度', value: '普通', required: true, type: 'select', options: ['普通', '紧急', '特急'], group: '发文类型', row: 3, span: 1 },
+  { id: 'primaryType', label: '一级类型', value: '红头文件', required: false, type: 'select', options: ['红头文件', '普通文件', '其他'], group: '发文类型', row: 4, span: 1 },
+  { id: 'secondaryType', label: '二级类型', value: '公司发文', required: false, type: 'select', options: ['公司发文', '部门发文', '其他'], group: '发文类型', row: 4, span: 1 },
+  { id: 'documentCategory', label: '文种', value: '决定', required: false, type: 'select', options: ['通知', '公告', '决定', '意见', '函'], group: '发文类型', row: 5, span: 2 },
+  // 基础信息（包含密级信息）
+  { id: 'title', label: '标题', value: '', required: true, type: 'text', group: '基础信息', row: 1, span: 2 },
+  { id: 'mainRecipient', label: '主送', value: '宣传部门', required: false, type: 'select', options: ['其他部门', '全体员工'], group: '基础信息', row: 2, span: 1 },
+  { id: 'drafter', label: '拟稿人', value: '拟稿人XXX', required: true, type: 'text', group: '基础信息', row: 2, span: 1 },
+  { id: 'confidentiality', label: '密级', value: '无', required: true, type: 'select', options: ['无', '秘密', '机密', '核心机密', '绝密'], group: '基础信息', row: 3, span: 1 },
+  { id: 'disclosureMethod', label: '信息公开方式', value: '公开', required: false, type: 'select', options: ['公开', '内部', '保密'], group: '基础信息', row: 3, span: 1 },
+  { id: 'confidentialItems', label: '主密项清单', value: '', required: false, type: 'text', group: '基础信息', row: 4, span: 2 },
+  { id: 'confidentialPeriod', label: '保密期限', value: '', required: false, type: 'text', group: '基础信息', row: 5, span: 1 },
+  { id: 'distributionScope', label: '分发范围', value: '', required: false, type: 'text', group: '基础信息', row: 5, span: 1 },
+  { id: 'attachmentTitle', label: '附件标题', value: '', required: false, type: 'text', group: '基础信息', row: 6, span: 2 },
+  { id: 'remarks', label: '备注', value: '', required: false, type: 'textarea', group: '基础信息', row: 7, span: 2 },
+];
+
+export const TextEditor: React.FC = () => {
+  const [fields, setFields] = useState<FormField[]>(initialFields);
+  const [editorContent, setEditorContent] = useState<string>('');
+  const [fillableFields, setFillableFields] = useState<FillableField[]>([]);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [pasteDetected, setPasteDetected] = useState<boolean>(false);
+  const [isAnalyzingFormat, setIsAnalyzingFormat] = useState<boolean>(false);
+  const [formatAnalysis, setFormatAnalysis] = useState<FormatAnalysisResult | null>(null);
+  const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState<boolean>(false);
+  
+  // 文件列表状态提升到父组件，避免组件重新挂载时丢失
+  const [bodyFiles, setBodyFiles] = useState<UploadedFile[]>([]);
+  const [attachmentFiles, setAttachmentFiles] = useState<UploadedFile[]>([]);
+  const [referenceFiles, setReferenceFiles] = useState<UploadedFile[]>([]);
+  
+  // 语言检测状态
+  const [isDetectingLanguage, setIsDetectingLanguage] = useState<boolean>(false);
+  const [languageMessage, setLanguageMessage] = useState<string | null>(null);
+  
+  // 附件检查状态
+  const [attachmentCheckIssues, setAttachmentCheckIssues] = useState<AttachmentIssue[]>([]);
+  const [showAttachmentCheckDialog, setShowAttachmentCheckDialog] = useState<boolean>(false);
+  const [isCheckingAttachments, setIsCheckingAttachments] = useState<boolean>(false);
+
+  // 处理字段值变化
+  const handleFieldChange = useCallback((fieldId: string, value: string) => {
+    setFields(prev => prev.map(f => 
+      f.id === fieldId ? { ...f, value } : f
+    ));
+    
+    // 如果字段被手动填写，移除对应的可填充提示
+    if (value) {
+      setFillableFields(prev => prev.filter(f => f.fieldId !== fieldId));
+    }
+  }, []);
+
+  // 处理字段填充
+  const handleFillField = useCallback((fieldId: string, value: string) => {
+    handleFieldChange(fieldId, value);
+    // 填充后移除提示
+    setFillableFields(prev => prev.filter(f => f.fieldId !== fieldId));
+  }, [handleFieldChange]);
+
+  // 处理格式调整
+  const handleFormatAdjust = useCallback(async (options: FormatOptions) => {
+    // 格式调整不使用 isProcessing，避免触发字段识别提示
+    try {
+      const result = await smartFormatAdjust(editorContent, options);
+      if (result.success && result.formattedContent) {
+        setEditorContent(result.formattedContent);
+      } else {
+        throw new Error(result.message || '格式调整失败');
+      }
+    } catch (error) {
+      console.error('格式调整失败:', error);
+      throw error;
+    }
+  }, [editorContent]);
+
+  // 处理格式分析提示的关闭
+  const handleDismissFormatAnalysis = useCallback(() => {
+    setFormatAnalysis(null);
+  }, []);
+
+  // 处理文件识别开始
+  const handleFileRecognitionStart = useCallback(() => {
+    setPasteDetected(true);
+    setIsProcessing(true);
+    setFillableFields([]);
+  }, []);
+
+  // 处理语言检测开始
+  const handleLanguageDetecting = useCallback(() => {
+    setIsDetectingLanguage(true);
+    setLanguageMessage(null);
+  }, []);
+
+  // 处理语言检测结果
+  const handleLanguageDetected = useCallback((message: string) => {
+    setIsDetectingLanguage(false);
+    if (message) {
+      setLanguageMessage(message);
+      // 3秒后自动消失
+      setTimeout(() => {
+        setLanguageMessage(null);
+      }, 3000);
+    } else {
+      // 如果传入空字符串，直接清除消息
+      setLanguageMessage(null);
+    }
+  }, []);
+
+  // 模拟读取正文文件内容（用于附件检查）
+  const getBodyContent = useCallback((): string => {
+    // 优先使用编辑器内容
+    if (editorContent.trim()) {
+      return editorContent;
+    }
+    
+    // 如果有正文文件，模拟读取文件内容
+    if (bodyFiles.length > 0) {
+      // 模拟文件内容，包含附件数量信息（用于测试）
+      return `标题：关于2024年度工作总结的通知
+
+部门：数科公司
+作者：拟稿人XXX
+日期：2024-12-20
+
+这是一份关于年度工作总结的通知文件。文件内容包含多个可识别的字段信息，包括标题、部门、作者和日期等。
+
+请各部门按照要求完成工作总结的撰写和提交工作。
+
+附件：${attachmentFiles.length}个。详见附件1和附件2。`;
+    }
+    
+    // 默认内容
+    return '这是一份测试文档。附件：2个。详见附件1和附件2。';
+  }, [editorContent, bodyFiles, attachmentFiles]);
+
+  // 实际提交操作
+  const handleActualSubmit = useCallback(() => {
+    // 这里执行实际的提交逻辑
+    console.log('提交表单:', { fields, bodyFiles, attachmentFiles, editorContent });
+    alert('提交成功！');
+    // 可以在这里调用实际的API
+  }, [fields, bodyFiles, attachmentFiles, editorContent]);
+
+  // 处理附件一致性检查
+  const handleSubmit = useCallback(async () => {
+    // 检查是否有正文文件
+    if (bodyFiles.length === 0 && !editorContent.trim()) {
+      alert('请先上传正文文件或输入正文内容');
+      return;
+    }
+
+    setIsCheckingAttachments(true);
+    setShowAttachmentCheckDialog(false);
+    setAttachmentCheckIssues([]);
+
+    // 模拟检查延迟
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // 直接显示模拟的错误提示（用于测试UI）- 只显示数量问题
+    const mockIssues: AttachmentIssue[] = [
+      {
+        type: 'count_mismatch',
+        message: '正文中提及的附件数量与实际附件数量不一致，请检查正文内容或补充缺失的附件',
+        fileName: ''
+      }
+    ];
+
+    setAttachmentCheckIssues(mockIssues);
+    setShowAttachmentCheckDialog(true);
+    setIsCheckingAttachments(false);
+  }, [bodyFiles, editorContent]);
+
+  // 处理忽略并提交
+  const handleIgnoreAndSubmit = useCallback(() => {
+    setShowAttachmentCheckDialog(false);
+    setAttachmentCheckIssues([]);
+    handleActualSubmit();
+  }, [handleActualSubmit]);
+
+  // 处理取消提交
+  const handleCancelSubmit = useCallback(() => {
+    setShowAttachmentCheckDialog(false);
+    setAttachmentCheckIssues([]);
+  }, []);
+
+  // 处理文件识别结果
+  const handleFileRecognized = useCallback(async (fillableFields: FillableField[]) => {
+    if (fillableFields.length === 0) {
+      setPasteDetected(false);
+      setIsProcessing(false);
+      return;
+    }
+
+    try {
+      // 先设置fillableFields用于显示提示
+      setFillableFields(fillableFields);
+      
+      // 然后自动填充所有识别到的字段
+      fillableFields.forEach(fillable => {
+        setFields(prev => prev.map(f => 
+          f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
+        ));
+      });
+      
+      // 3秒后清空fillableFields并隐藏提示
+      setTimeout(() => {
+        setFillableFields([]);
+        setPasteDetected(false);
+      }, 3000);
+    } catch (error) {
+      console.error('文件识别处理失败:', error);
+      setPasteDetected(false);
+    } finally {
+      setIsProcessing(false);
+    }
+  }, []);
+
+  // 处理粘贴事件
+  const handlePaste = useCallback(async (pastedText: string) => {
+    // 检查哪些字段是空的
+    const emptyFields = fields.filter(f => !f.value && f.required);
+    
+    // 开始格式分析
+    setIsAnalyzingFormat(true);
+    setFormatAnalysis(null);
+
+    // 如果有空字段，进行字段识别
+    if (emptyFields.length > 0) {
+      setPasteDetected(true);
+      setIsProcessing(true);
+      setFillableFields([]);
+      
+      try {
+        const results = await extractFieldInfo(pastedText, emptyFields);
+        const newFillableFields: FillableField[] = results.map(result => {
+          const field = fields.find(f => f.id === result.fieldId);
+          return {
+            fieldId: result.fieldId,
+            label: field?.label || result.fieldId,
+            extractedValue: result.extractedValue,
+            confidence: result.confidence
+          };
+        });
+        
+        if (newFillableFields.length > 0) {
+          // 先设置fillableFields用于显示提示
+          setFillableFields(newFillableFields);
+          // 然后自动填充所有识别到的字段
+          newFillableFields.forEach(fillable => {
+            setFields(prev => prev.map(f => 
+              f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
+            ));
+          });
+          // 3秒后清空fillableFields并隐藏提示
+          setTimeout(() => {
+            setFillableFields([]);
+            setPasteDetected(false);
+          }, 3000);
+        } else {
+          // 没有识别到可填充字段，不显示提示
+          setPasteDetected(false);
+        }
+      } catch (error) {
+        console.error('AI识别失败:', error);
+        setPasteDetected(false);
+      } finally {
+        setIsProcessing(false);
+      }
+    }
+
+    // 格式分析（无论是否有空字段都进行）
+    try {
+      const analysis = await analyzeFormat(pastedText);
+      setIsAnalyzingFormat(false);
+      
+      // 如果有格式调整建议，显示提示
+      if (analysis && analysis.suggestions && analysis.suggestions.length > 0) {
+        setFormatAnalysis(analysis);
+      } else {
+        // 如果没有建议，清空格式分析状态
+        setFormatAnalysis(null);
+      }
+    } catch (error) {
+      console.error('格式分析失败:', error);
+      setIsAnalyzingFormat(false);
+      setFormatAnalysis(null);
+    }
+  }, [fields, handleFieldChange]);
+
+  return (
+    <div className="text-editor-container">
+      <div className="text-editor-layout">
+        <div className={`left-panel ${isLeftPanelCollapsed ? 'collapsed' : ''}`}>
+          <FormPanel
+            fields={fields}
+            fillableFields={fillableFields}
+            onFieldChange={handleFieldChange}
+            onFillField={handleFillField}
+            isProcessing={isProcessing}
+            pasteDetected={pasteDetected}
+            onFileRecognized={handleFileRecognized}
+            onFileRecognitionStart={handleFileRecognitionStart}
+            setPasteDetected={setPasteDetected}
+            setIsProcessing={setIsProcessing}
+            bodyFiles={bodyFiles}
+            attachmentFiles={attachmentFiles}
+            referenceFiles={referenceFiles}
+            onBodyFilesChange={setBodyFiles}
+            onAttachmentFilesChange={setAttachmentFiles}
+            onReferenceFilesChange={setReferenceFiles}
+            onLanguageDetected={handleLanguageDetected}
+            onLanguageDetecting={handleLanguageDetecting}
+            isDetectingLanguage={isDetectingLanguage}
+            languageMessage={languageMessage}
+            onSubmit={handleSubmit}
+            isCheckingAttachments={isCheckingAttachments}
+          />
+        </div>
+        <div className={`right-panel ${isLeftPanelCollapsed ? 'expanded' : ''}`}>
+          <EditorPanel
+            content={editorContent}
+            onContentChange={setEditorContent}
+            onPaste={handlePaste}
+            isAnalyzingFormat={isAnalyzingFormat}
+            formatAnalysis={formatAnalysis}
+            onFormatAdjust={handleFormatAdjust}
+            onDismissFormatAnalysis={handleDismissFormatAnalysis}
+            isLeftPanelCollapsed={isLeftPanelCollapsed}
+            onLeftPanelCollapseChange={setIsLeftPanelCollapsed}
+          />
+        </div>
+      </div>
+      
+      {/* 全局底部栏 */}
+      <div className="global-footer">
+        <div className="global-footer-left">
+          <button className="footer-button">查看流程图</button>
+          <button className="footer-button">表单日志</button>
+          <button 
+            className="footer-button primary" 
+            onClick={handleSubmit}
+            disabled={isCheckingAttachments}
+          >
+            {isCheckingAttachments ? '检查中...' : '保存'}
+          </button>
+        </div>
+        <div className="global-footer-right">
+          <button 
+            className="submit-button" 
+            onClick={handleSubmit}
+            disabled={isCheckingAttachments}
+          >
+            {isCheckingAttachments ? '检查中...' : '提交'}
+          </button>
+        </div>
+      </div>
+      
+      {showAttachmentCheckDialog && (
+        <AttachmentCheckDialog
+          issues={attachmentCheckIssues}
+          onIgnore={handleIgnoreAndSubmit}
+          onCancel={handleCancelSubmit}
+        />
+      )}
+    </div>
+  );
+};
+
+

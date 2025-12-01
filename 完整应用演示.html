@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发文流程编辑系统 - 演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'SimSun', '宋体', sans-serif;
+            background: #f0f0f0;
+            overflow: hidden;
+        }
+
+        /* 导航栏 */
+        .nav-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: #ffffff;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 1000;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-button {
+            padding: 8px 20px;
+            margin-right: 12px;
+            border: none;
+            background: transparent;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-button:hover {
+            color: #333;
+        }
+
+        .nav-button.active {
+            color: #004A86;
+            border-bottom-color: #004A86;
+            font-weight: 500;
+        }
+
+        /* 页面容器 */
+        .page-container {
+            margin-top: 50px;
+            height: calc(100vh - 50px);
+            overflow: hidden;
+        }
+
+        .page {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .page.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ========== 主编辑页面样式 ========== */
+        .text-editor-container {
+            width: 100%;
+            height: 100%;
+            background: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .text-editor-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .left-panel {
+            flex: 1;
+            height: 100%;
+            background: white;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08);
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            transition: flex 0.3s ease;
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .form-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e0e0e0;
+            background: #ffffff;
+        }
+
+        .form-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+            color: #ff6b35;
+            letter-spacing: 0.5px;
+        }
+
+        .form-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            background: #fafafa;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            background: #ffffff;
+            border-radius: 4px;
+            padding: 16px;
+            border: 1px solid #e8e8e8;
+        }
+
+        .form-group-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+        }
+
+        .group-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4a90e2;
+            margin-right: 8px;
+            display: inline-block;
+        }
+
+        .form-field {
+            margin-bottom: 16px;
+        }
+
+        .form-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+            position: relative;
+        }
+
+        .form-label .required {
+            color: #ff6b6b;
+            margin-left: 4px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            background: #ffffff;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+
+        .form-textarea {
+            min-height: 80px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .right-panel {
+            flex: 1;
+            min-width: 0;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            padding: 0 16px;
+            border-bottom: 1px solid #e0e0e0;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            height: 48px;
+            min-height: 48px;
+            position: relative;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .editor-header > div {
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        .toolbar-button {
+            padding: 0 16px;
+            margin: 0;
+            border: none;
+            border-right: 1px solid #e0e0e0;
+            background: transparent;
+            color: #333;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 0;
+            transition: background 0.2s;
+            height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        .toolbar-button:first-child {
+            padding-left: 0;
+        }
+
+        .toolbar-button:hover:not(:disabled) {
+            background: #f0f0f0;
+        }
+
+        .toolbar-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .editor-content {
+            flex: 1;
+            padding: 20px;
+            padding-left: 40px;
+            background: #f0f0f0;
+            position: relative;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 0;
+            font-size: 14px;
+            font-family: 'SimSun', '宋体', 'STSong', serif;
+            line-height: 1.8;
+            background: #ffffff;
+            outline: none;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+
+        .editor-textarea:focus {
+            outline: none;
+            border-color: #e0e0e0;
+        }
+
+        .editor-textarea h1 {
+            text-align: center;
+            font-weight: bold;
+            font-size: 24px;
+            margin: 24px 0;
+            color: #004A86;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #0069AC;
+            padding-bottom: 8px;
+        }
+
+        .editor-textarea h2 {
+            font-weight: bold;
+            font-size: 19px;
+            margin: 18px 0;
+            color: #0069AC;
+            letter-spacing: 1px;
+        }
+
+        .editor-textarea p {
+            margin: 10px 0;
+            line-height: 2;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .editor-textarea p[style*="text-indent"] {
+            text-indent: 2em;
+        }
+
+        /* 扫描动画 */
+        .format-scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .format-scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(0, 105, 172, 0.4);
+            box-shadow: 
+                0 2px 8px rgba(0, 105, 172, 0.2),
+                0 4px 16px rgba(0, 105, 172, 0.15),
+                0 8px 24px rgba(0, 105, 172, 0.1);
+            animation: scanAnimation 2.5s ease-in-out infinite;
+        }
+
+        @keyframes scanAnimation {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+            5% {
+                opacity: 1;
+            }
+            95% {
+                opacity: 1;
+            }
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        .global-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            border-top: 1px solid #e0e0e0;
+            background: #f8f9fa;
+            font-size: 12px;
+            color: #666;
+            height: 40px;
+            flex-shrink: 0;
+        }
+
+        .global-footer-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .global-footer-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .footer-button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #1e3a5f;
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        .footer-button:hover {
+            background: #2a4f7a;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .footer-button.primary {
+            background: #ff6b35;
+        }
+
+        .footer-button.primary:hover {
+            background: #e05a2e;
+        }
+
+        .submit-button {
+            padding: 8px 24px;
+            background: #ff6b35;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .submit-button:hover {
+            background: #ff5722;
+        }
+
+        /* ========== 文档对比页面样式 ========== */
+        .document-comparison-container {
+            width: 100%;
+            height: 100%;
+            background: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .comparison-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #ff6b35;
+            margin: 0;
+            padding: 20px 24px;
+            background: #ffffff;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .comparison-layout {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .comparison-left-panel, .comparison-right-panel {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+        }
+
+        .comparison-right-panel {
+            border-right: none;
+        }
+
+        .comparison-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .upload-panel {
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-radius: 4px;
+            padding: 20px;
+        }
+
+        .upload-panel-label {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 16px;
+        }
+
+        .upload-zone {
+            border: 2px dashed #d0d0d0;
+            border-radius: 4px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafafa;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-zone:hover {
+            border-color: #004A86;
+            background: #f5f9ff;
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            color: #004A86;
+            margin-bottom: 16px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            color: #004A86;
+            margin-top: 8px;
+        }
+
+        .comparison-center-controls {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            z-index: 10;
+        }
+
+        .comparison-settings {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 16px 20px;
+            background: #ffffff;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            width: fit-content;
+        }
+
+        .start-comparison-btn {
+            padding: 8px 24px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #ffffff;
+            background-color: #004A86;
+            border: 1px solid #004A86;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .start-comparison-btn:disabled {
+            background-color: #cccccc;
+            border-color: #cccccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .comparison-results {
+            padding: 24px;
+        }
+
+        .results-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+        }
+
+        .result-item {
+            padding: 16px;
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .result-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-file-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .result-difference-rate {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .rate-value {
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .rate-value.low {
+            color: #4caf50;
+        }
+
+        .rate-value.medium {
+            color: #ff9800;
+        }
+
+        .rate-value.high {
+            color: #f44336;
+        }
+
+        /* Toast 提示 */
+        .toast {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            font-size: 14px;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: toastSlideIn 0.3s ease-out;
+        }
+
+        .toast.success {
+            background: rgba(32, 197, 73, 0.15);
+            color: #333;
+        }
+
+        @keyframes toastSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <div class="nav-bar">
+        <button class="nav-button active" onclick="switchPage('editor')">发文编辑</button>
+        <button class="nav-button" onclick="switchPage('comparison')">文档对比</button>
+    </div>
+
+    <!-- 页面容器 -->
+    <div class="page-container">
+        <!-- 主编辑页面 -->
+        <div id="page-editor" class="page active">
+            <div class="text-editor-container">
+                <div class="text-editor-layout">
+                    <!-- 左侧表单面板 -->
+                    <div class="left-panel">
+                        <div class="form-header">
+                            <h1 class="form-title">数科公司发文</h1>
+                        </div>
+                        <div class="form-content">
+                            <div class="form-group">
+                                <div class="form-group-title">
+                                    <span class="group-icon"></span>
+                                    <span>发文类型</span>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">所在公司 <span class="required">*</span></label>
+                                    <select class="form-select">
+                                        <option>集团公司</option>
+                                        <option>数科公司</option>
+                                        <option>智科公司</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">标题 <span class="required">*</span></label>
+                                    <input type="text" class="form-input" placeholder="请输入标题">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div class="form-group-title">
+                                    <span class="group-icon"></span>
+                                    <span>基础信息</span>
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">备注</label>
+                                    <textarea class="form-textarea" placeholder="请输入备注"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧编辑器面板 -->
+                    <div class="right-panel">
+                        <div class="editor-header">
+                            <div>
+                                <button class="toolbar-button">高级编辑</button>
+                                <button class="toolbar-button" onclick="handleFormat()" id="formatBtn">
+                                    <span id="formatBtnText">格式调整</span>
+                                </button>
+                                <button class="toolbar-button">转PDF</button>
+                            </div>
+                        </div>
+                        <div class="editor-content">
+                            <div 
+                                class="editor-textarea" 
+                                id="editor"
+                                contenteditable="true"
+                                data-placeholder="在此输入或粘贴文本内容，然后点击"格式调整"按钮查看扫描动画效果..."
+                            ></div>
+                            
+                            <!-- 扫描动画覆盖层 -->
+                            <div class="format-scan-overlay" id="scanOverlay" style="display: none;">
+                                <div class="format-scan-line"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 全局底部栏 -->
+                <div class="global-footer">
+                    <div class="global-footer-left">
+                        <button class="footer-button">查看流程图</button>
+                        <button class="footer-button">表单日志</button>
+                        <button class="footer-button primary">保存</button>
+                    </div>
+                    <div class="global-footer-right">
+                        <button class="submit-button">提交</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 文档对比页面 -->
+        <div id="page-comparison" class="page">
+            <div class="document-comparison-container">
+                <h1 class="comparison-title">文档比对</h1>
+                
+                <div class="comparison-layout" style="position: relative;">
+                    <!-- 左侧：原始文档上传区域 -->
+                    <div class="comparison-left-panel">
+                        <div class="comparison-content">
+                            <div class="upload-panel">
+                                <div class="upload-panel-label">原始文档</div>
+                                <div class="upload-zone" onclick="document.getElementById('originalFileInput').click()">
+                                    <input type="file" id="originalFileInput" style="display: none;" onchange="handleOriginalFileSelect(event)">
+                                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M17 8L12 3L7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M12 3V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <div class="upload-text">点击或拖拽上传原始文档</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：比对文档上传区域 -->
+                    <div class="comparison-right-panel">
+                        <div class="comparison-content">
+                            <div class="upload-panel">
+                                <div class="upload-panel-label">比对文档</div>
+                                <div class="upload-zone" onclick="document.getElementById('comparisonFileInput').click()">
+                                    <input type="file" id="comparisonFileInput" multiple style="display: none;" onchange="handleComparisonFileSelect(event)">
+                                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <div class="upload-text">点击或拖拽上传比对文档</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 中间控制区域 -->
+                    <div class="comparison-center-controls">
+                        <div class="comparison-settings">
+                            <span>比对规则设置:</span>
+                            <label>
+                                <input type="checkbox" id="ignorePunctuation">
+                                <span>忽略标点符号</span>
+                            </label>
+                        </div>
+                        <div>
+                            <button class="start-comparison-btn" onclick="handleStartComparison()" id="startComparisonBtn">
+                                开始对比差异
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 对比结果区域 -->
+                <div id="comparisonResults" style="display: none; padding: 24px; background: #f0f0f0; border-top: 1px solid #e0e0e0;">
+                    <h2 class="results-title">对比结果</h2>
+                    <div id="resultsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面切换
+        function switchPage(pageId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // 移除所有按钮的active状态
+            document.querySelectorAll('.nav-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // 显示目标页面
+            document.getElementById('page-' + pageId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ========== 主编辑页面功能 ==========
+        let isFormatting = false;
+        let originalFile = null;
+        let comparisonFiles = [];
+
+        // 格式调整
+        function handleFormat() {
+            const editor = document.getElementById('editor');
+            const scanOverlay = document.getElementById('scanOverlay');
+            const formatBtn = document.getElementById('formatBtn');
+            const formatBtnText = document.getElementById('formatBtnText');
+
+            if (!editor.innerText.trim()) {
+                showToast('请先输入或粘贴内容', 'error');
+                return;
+            }
+
+            isFormatting = true;
+            scanOverlay.style.display = 'block';
+            formatBtn.disabled = true;
+            formatBtnText.innerHTML = '调整中...';
+
+            const duration = 5000 + Math.random() * 2000;
+
+            setTimeout(() => {
+                formatText(editor);
+                isFormatting = false;
+                scanOverlay.style.display = 'none';
+                formatBtn.disabled = false;
+                formatBtnText.textContent = '格式调整';
+                showToast('格式调整完成！', 'success');
+            }, duration);
+        }
+
+        // 格式化文本
+        function formatText(editor) {
+            const text = editor.innerText;
+            const lines = text.split('\n');
+            let html = '';
+
+            lines.forEach((line) => {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                    html += '<br>';
+                    return;
+                }
+
+                const isLevel1Heading = /^[一二三四五六七八九十]+[、.]/.test(trimmed) || 
+                                       /^第[一二三四五六七八九十]+[章节部分]/.test(trimmed) ||
+                                       (/^.{2,30}$/.test(trimmed) && /标题|通知|公告|决定|意见|办法|规定|关于/.test(trimmed));
+
+                const isLevel2Heading = /^[（(][一二三四五六七八九十]+[）)]/.test(trimmed) ||
+                                      /^\d+[.、]\s/.test(trimmed);
+
+                if (isLevel1Heading) {
+                    html += `<h1 style="text-align: center; font-weight: bold; font-size: 24px; margin: 24px 0; color: #004A86; border-bottom: 2px solid #0069AC; padding-bottom: 8px;">${trimmed}</h1>`;
+                } else if (isLevel2Heading) {
+                    html += `<h2 style="font-weight: bold; font-size: 19px; margin: 18px 0; color: #0069AC;">${trimmed}</h2>`;
+                } else {
+                    html += `<p style="text-indent: 2em; margin: 10px 0; line-height: 2;">${trimmed}</p>`;
+                }
+            });
+
+            editor.innerHTML = html;
+        }
+
+        // ========== 文档对比页面功能 ==========
+        function handleOriginalFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                originalFile = file;
+                showToast('原始文档已上传: ' + file.name, 'success');
+            }
+        }
+
+        function handleComparisonFileSelect(event) {
+            const files = Array.from(event.target.files);
+            comparisonFiles = files;
+            showToast('已选择 ' + files.length + ' 个比对文档', 'success');
+        }
+
+        function handleStartComparison() {
+            if (!originalFile) {
+                showToast('请先上传原始文档', 'error');
+                return;
+            }
+            if (comparisonFiles.length === 0) {
+                showToast('请至少上传一份对比文档', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('startComparisonBtn');
+            btn.disabled = true;
+            btn.textContent = '对比中...';
+
+            // 模拟对比过程
+            setTimeout(() => {
+                const results = [];
+                comparisonFiles.forEach((file, index) => {
+                    results.push({
+                        fileName: file.name,
+                        differenceRate: Math.floor(Math.random() * 50) + 5
+                    });
+                });
+
+                displayResults(results);
+                btn.disabled = false;
+                btn.textContent = '开始对比差异';
+                showToast('对比完成！', 'success');
+            }, 2000 + comparisonFiles.length * 1000);
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('comparisonResults');
+            const resultsList = document.getElementById('resultsList');
+            
+            resultsList.innerHTML = '';
+            results.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                const rateClass = result.differenceRate < 10 ? 'low' : result.differenceRate < 30 ? 'medium' : 'high';
+                item.innerHTML = `
+                    <div class="result-file-name">${result.fileName}</div>
+                    <div class="result-difference-rate">
+                        差异率: <span class="rate-value ${rateClass}">${result.differenceRate.toFixed(2)}%</span>
+                    </div>
+                `;
+                resultsList.appendChild(item);
+            });
+
+            resultsDiv.style.display = 'block';
+        }
+
+        // 显示提示消息
+        function showToast(message, type) {
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = '<span>' + message + '</span>';
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // 编辑器占位符处理
+        const editor = document.getElementById('editor');
+        editor.addEventListener('focus', function() {
+            if (this.innerText === this.getAttribute('data-placeholder')) {
+                this.innerText = '';
+            }
+        });
+
+        editor.addEventListener('blur', function() {
+            if (!this.innerText.trim()) {
+                this.innerText = this.getAttribute('data-placeholder');
+            }
+        });
+
+        if (!editor.innerText.trim()) {
+            editor.innerText = editor.getAttribute('data-placeholder');
+        }
+    </script>
+</body>
+</html>
+

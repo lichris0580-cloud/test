@@ -1,0 +1,494 @@
+.document-comparison-container {
+  width: 100vw;
+  height: 100vh;
+  background: #f0f0f0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.comparison-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #ff6b35;
+  margin: 0;
+  padding: 20px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
+}
+
+.comparison-layout {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+.comparison-layout.two-columns .comparison-left-panel {
+  width: 50%;
+}
+
+.comparison-layout.two-columns .comparison-right-panel {
+  width: 50%;
+}
+
+.comparison-layout.three-columns .comparison-left-panel {
+  width: 33.33%;
+}
+
+.comparison-layout.three-columns .comparison-middle-panel {
+  width: 33.33%;
+}
+
+.comparison-layout.three-columns .comparison-right-panel {
+  width: 33.33%;
+}
+
+.comparison-left-panel {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-right: 1px solid #e0e0e0;
+  overflow-y: auto;
+  transition: width 0.3s ease;
+}
+
+.comparison-middle-panel {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-right: 1px solid #e0e0e0;
+  overflow-y: auto;
+  transition: width 0.3s ease;
+}
+
+.comparison-right-panel {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  overflow-y: auto;
+  transition: width 0.3s ease;
+}
+
+.comparison-content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.comparison-upload-area {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.upload-panel {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.upload-panel-label {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333333;
+  margin-bottom: 16px;
+  text-align: left;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.upload-zone {
+  border: 2px dashed #d0d0d0;
+  border-radius: 4px;
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background-color: #fafafa;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.upload-zone:hover {
+  border-color: #004A86;
+  background-color: #f5f9ff;
+}
+
+.upload-zone.dragging {
+  border-color: #004A86;
+  background-color: #e8f2ff;
+  border-style: solid;
+}
+
+.upload-zone.has-file {
+  border-color: #d0d0d0;
+  background-color: #ffffff;
+  border-style: solid;
+  min-height: auto;
+  padding: 20px;
+}
+
+.upload-icon {
+  width: 64px;
+  height: 64px;
+  color: #004A86;
+  margin-bottom: 16px;
+}
+
+.file-icon {
+  width: 48px;
+  height: 48px;
+  color: #004A86;
+  flex-shrink: 0;
+}
+
+.upload-text {
+  font-size: 14px;
+  color: #004A86;
+  margin-top: 8px;
+  font-weight: 400;
+}
+
+.uploaded-file-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  position: relative;
+}
+
+.file-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333333;
+  word-break: break-all;
+  text-align: center;
+}
+
+.file-size {
+  font-size: 12px;
+  color: #666666;
+}
+
+.remove-file-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #ff6b35;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.remove-file-btn:hover {
+  background-color: #ff5722;
+}
+
+.comparison-files-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comparison-file-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background-color: #fafafa;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  position: relative;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.comparison-file-item .file-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333333;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.comparison-file-item .file-size {
+  font-size: 12px;
+  color: #666666;
+  text-align: left;
+}
+
+.add-more-files {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed #d0d0d0;
+  border-radius: 4px;
+  color: #666666;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-more-files:hover {
+  border-color: #004A86;
+  color: #004A86;
+  background-color: #f5f9ff;
+}
+
+.add-icon {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+}
+
+.comparison-center-controls {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.comparison-center-controls > * {
+  pointer-events: auto;
+}
+
+.comparison-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background-color: #ffffff;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  width: fit-content;
+  box-sizing: border-box;
+}
+
+.settings-label {
+  font-size: 14px;
+  color: #333333;
+  font-weight: 500;
+}
+
+.settings-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333333;
+}
+
+.settings-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #004A86;
+}
+
+.info-icon {
+  width: 16px;
+  height: 16px;
+  color: #999999;
+  cursor: help;
+}
+
+.comparison-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.start-comparison-btn {
+  padding: 8px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  background-color: #004A86;
+  border: 1px solid #004A86;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.start-comparison-btn:hover:not(:disabled) {
+  background-color: #003d6f;
+  border-color: #003d6f;
+}
+
+.start-comparison-btn:disabled {
+  background-color: #cccccc;
+  border-color: #cccccc;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.comparison-results {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+}
+
+.results-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.results-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333333;
+  margin: 0;
+}
+
+.results-content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+}
+
+.result-item {
+  padding: 16px 20px;
+  background-color: #fafafa;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.2s;
+}
+
+.result-item.clickable {
+  cursor: pointer;
+}
+
+.result-item.clickable:hover {
+  border-color: #004A86;
+  box-shadow: 0 2px 8px rgba(0, 74, 134, 0.15);
+  background-color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.result-file-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333333;
+}
+
+.result-difference-rate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rate-label {
+  font-size: 14px;
+  color: #666666;
+}
+
+.rate-value {
+  font-size: 18px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 4px;
+}
+
+.rate-value.low {
+  color: #52c41a;
+  background-color: #f6ffed;
+}
+
+.rate-value.medium {
+  color: #faad14;
+  background-color: #fffbe6;
+}
+
+.rate-value.high {
+  color: #ff4d4f;
+  background-color: #fff1f0;
+}
+
+.result-details {
+  font-size: 14px;
+  color: #666666;
+  line-height: 1.6;
+  margin-top: 8px;
+}
+
+.results-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #999999;
+  font-size: 14px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .comparison-layout {
+    flex-direction: column;
+  }
+  
+  .comparison-left-panel,
+  .comparison-right-panel {
+    width: 100%;
+    height: 50%;
+  }
+  
+  .comparison-upload-area {
+    flex-direction: column;
+  }
+}
+

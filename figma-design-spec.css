@@ -1,0 +1,477 @@
+/* ============================================
+   智能核稿对话框 - Figma 设计规范 CSS
+   ============================================ */
+
+/* ========== 设计变量 ========== */
+:root {
+  /* 颜色系统 */
+  --color-bg-dialog: #fcfcfd;           /* 对话框背景 */
+  --color-bg-white: #ffffff;             /* 白色背景 */
+  --color-bg-tag: #f3f5f8;              /* 标签背景 */
+  --color-bg-button-secondary: #f3f5f8; /* 次要按钮背景 */
+  --color-bg-button-hover: #e7ebf1;      /* 按钮悬停背景 */
+  
+  --color-text-primary: #171c25;        /* 主要文本颜色 */
+  --color-text-secondary: #7d8696;      /* 次要文本颜色 */
+  --color-text-tertiary: #c6cdd7;       /* 三级文本颜色 */
+  --color-text-link: #1059e9;           /* 链接颜色 */
+  --color-text-white: #ffffff;          /* 白色文本 */
+  
+  --color-border-normal: #e7ebf1;       /* 普通边框 */
+  --color-border-strong: #d7dce4;       /* 强调边框 */
+  --color-border-hover: #c6cdd7;        /* 悬停边框 */
+  
+  --color-primary: #004a86;             /* 主色（中广核蓝） */
+  --color-primary-hover: #003d6f;       /* 主色悬停 */
+  --color-icon-add: #7d8696;            /* 添加图标颜色 */
+  --color-icon-delete: #f37130;         /* 删除图标颜色 */
+  --color-icon-replace: #004a86;        /* 替换图标颜色 */
+  
+  --color-overlay: rgba(0, 0, 0, 0.5);  /* 遮罩层 */
+  
+  /* 尺寸系统 */
+  --size-dialog-width: 800px;            /* 对话框宽度 */
+  --size-dialog-max-height: 80vh;        /* 对话框最大高度 */
+  --size-checkbox: 16px;                 /* 复选框尺寸 */
+  --size-icon-button: 20px;             /* 图标按钮尺寸 */
+  --size-close-button: 24px;            /* 关闭按钮尺寸 */
+  
+  /* 间距系统 */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-xxl: 64px;
+  
+  /* 圆角系统 */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  
+  /* 字体系统 */
+  --font-label: 'PingFang SC', sans-serif;      /* 标签字体 */
+  --font-content: 'Source Han Sans CN', sans-serif; /* 内容字体 */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --line-height-xs: 20px;
+  --line-height-sm: 22px;
+  
+  /* 阴影 */
+  --shadow-dialog: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* ========== 遮罩层 ========== */
+.proofread-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--color-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* ========== 对话框容器 ========== */
+.proofread-dialog {
+  /* 尺寸 */
+  width: var(--size-dialog-width);
+  max-height: var(--size-dialog-max-height);
+  
+  /* 背景和边框 */
+  background: var(--color-bg-dialog);
+  border-left: 1px solid var(--color-border-normal);
+  border-radius: 0;
+  box-shadow: var(--shadow-dialog);
+  
+  /* 布局 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ========== 对话框头部 ========== */
+.proofread-header {
+  /* 尺寸 */
+  padding: var(--spacing-md) var(--spacing-xl);
+  height: 56px;
+  
+  /* 背景和边框 */
+  background: var(--color-bg-white);
+  border-bottom: 1px solid var(--color-border-normal);
+  
+  /* 布局 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.proofread-title {
+  /* 字体 */
+  font-family: var(--font-content);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: var(--line-height-sm);
+  color: var(--color-text-primary);
+  
+  /* 间距 */
+  margin: 0;
+}
+
+.proofread-close {
+  /* 尺寸 */
+  width: var(--size-close-button);
+  height: var(--size-close-button);
+  padding: var(--spacing-xs);
+  
+  /* 样式 */
+  background: none;
+  border: none;
+  cursor: pointer;
+  
+  /* 布局 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.proofread-close:hover {
+  opacity: 0.7;
+}
+
+/* ========== 对话框主体 ========== */
+.proofread-body {
+  /* 尺寸 */
+  padding: var(--spacing-md) var(--spacing-xl);
+  flex: 1;
+  
+  /* 布局 */
+  display: flex;
+  gap: var(--spacing-md);
+  overflow: hidden;
+}
+
+/* ========== 左侧复选框列表 ========== */
+.proofread-checkboxes {
+  /* 布局 */
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.proofread-checkbox-item {
+  /* 尺寸 */
+  padding: var(--spacing-sm) 0;
+  
+  /* 布局 */
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.proofread-checkbox-item input[type="checkbox"] {
+  /* 尺寸 */
+  width: var(--size-checkbox);
+  height: var(--size-checkbox);
+  
+  /* 样式 */
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-white);
+  cursor: pointer;
+}
+
+.proofread-checkbox-item input[type="checkbox"]:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+/* ========== 右侧主要内容区域 ========== */
+.proofread-main {
+  /* 布局 */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ========== 筛选下拉框 ========== */
+.proofread-filter {
+  /* 尺寸 */
+  width: 240px;
+  height: 32px;
+  padding: var(--spacing-xs) var(--spacing-md);
+  
+  /* 样式 */
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-white);
+  
+  /* 字体 */
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+  
+  /* 交互 */
+  cursor: pointer;
+}
+
+.proofread-filter:hover {
+  border-color: var(--color-primary);
+}
+
+/* ========== 错误列表 ========== */
+.proofread-errors {
+  /* 布局 */
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.proofread-empty {
+  /* 字体 */
+  font-size: var(--font-size-sm);
+  color: #999;
+  
+  /* 布局 */
+  text-align: center;
+  padding: 40px 0;
+}
+
+/* ========== 错误卡片 ========== */
+.proofread-error-item {
+  /* 尺寸 */
+  padding: var(--spacing-lg) var(--spacing-xl);
+  gap: var(--spacing-sm);
+  
+  /* 样式 */
+  background: var(--color-bg-white);
+  border: 1px solid var(--color-border-normal);
+  border-radius: var(--radius-xl);
+  
+  /* 布局 */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.proofread-error-content {
+  /* 布局 */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.proofread-error-row {
+  /* 布局 */
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+/* ========== 错误信息文本 ========== */
+.proofread-error-label {
+  /* 字体 */
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-secondary);
+  
+  /* 布局 */
+  white-space: nowrap;
+}
+
+.proofread-error-value {
+  /* 字体 */
+  font-family: var(--font-content);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-primary);
+  
+  /* 布局 */
+  white-space: nowrap;
+}
+
+.proofread-error-suggestion-text {
+  /* 字体 */
+  font-family: var(--font-content);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-primary);
+}
+
+.proofread-error-suggestion-link {
+  /* 字体 */
+  font-family: var(--font-content);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-link);
+  
+  /* 样式 */
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.proofread-error-suggestion-link:hover {
+  text-decoration: underline;
+}
+
+/* ========== 错误原因标签 ========== */
+.proofread-error-reason-tag {
+  /* 尺寸 */
+  padding: 0 var(--spacing-sm);
+  
+  /* 样式 */
+  background: var(--color-bg-tag);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  
+  /* 字体 */
+  font-family: var(--font-content);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-primary);
+  
+  /* 布局 */
+  white-space: nowrap;
+}
+
+/* ========== 操作图标按钮 ========== */
+.proofread-error-actions {
+  /* 布局 */
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.proofread-action-icon {
+  /* 尺寸 */
+  width: var(--size-icon-button);
+  height: var(--size-icon-button);
+  padding: 2px;
+  
+  /* 样式 */
+  border: none;
+  background: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  
+  /* 布局 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.proofread-action-icon:hover {
+  background: var(--color-bg-tag);
+}
+
+/* ========== 对话框底部 ========== */
+.proofread-footer {
+  /* 尺寸 */
+  padding: var(--spacing-md) var(--spacing-xxl);
+  
+  /* 样式 */
+  background: var(--color-bg-white);
+  border-top: 1px solid var(--color-border-normal);
+  
+  /* 布局 */
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+/* ========== 底部按钮 ========== */
+.proofread-footer-button {
+  /* 尺寸 */
+  padding: 5px var(--spacing-lg);
+  
+  /* 样式 */
+  border: 1px solid;
+  border-radius: var(--radius-lg);
+  
+  /* 字体 */
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  line-height: var(--line-height-sm);
+  
+  /* 交互 */
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+/* 次要按钮 */
+.proofread-footer-button.secondary {
+  background: var(--color-bg-button-secondary);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.proofread-footer-button.secondary:hover {
+  background: var(--color-bg-button-hover);
+  border-color: var(--color-border-hover);
+}
+
+/* 主要按钮 */
+.proofread-footer-button.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-white);
+}
+
+.proofread-footer-button.primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+/* ============================================
+   设计规范总结（用于 Figma 参考）
+   ============================================
+   
+   对话框尺寸：
+   - 宽度: 800px
+   - 最大高度: 80vh
+   
+   颜色：
+   - 对话框背景: #fcfcfd
+   - 白色背景: #ffffff
+   - 主色: #004a86
+   - 文本主色: #171c25
+   - 文本次色: #7d8696
+   - 边框: #e7ebf1
+   
+   字体：
+   - 标签: PingFang SC, 12px, 行高 20px
+   - 内容: Source Han Sans CN, 12px/14px, 行高 20px/22px
+   
+   间距：
+   - 小: 4px
+   - 中: 8px
+   - 标准: 12px
+   - 大: 16px
+   - 超大: 24px
+   - 特大: 64px
+   
+   圆角：
+   - 小: 2px
+   - 中: 3px
+   - 标准: 4px
+   - 大: 8px
+   
+   ============================================ */
+
+
