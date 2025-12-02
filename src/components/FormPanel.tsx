@@ -110,7 +110,15 @@ export const FormPanel: React.FC<FormPanelProps> = ({
             type={field.type}
             value={field.value}
             onChange={(e) => onFieldChange(field.id, e.target.value)}
-            placeholder={field.id === 'title' ? '请填写标题' : `请输入${field.label}`}
+            placeholder={
+              field.id === 'title' 
+                ? '请填写标题' 
+                : field.type === 'date'
+                ? `请选择${field.label}`
+                : field.id === 'incomingDocNumber'
+                ? '请填写来文字号'
+                : `请输入${field.label}`
+            }
           />
         )}
       </div>

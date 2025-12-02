@@ -11,27 +11,22 @@ import { AttachmentIssue } from './services/attachmentCheckService';
 import './TextEditor.css';
 
 const initialFields: FormField[] = [
-  // 收文类型 - 两列布局
-  { id: 'company', label: '所在公司', value: '集团公司', required: true, type: 'select', options: ['集团公司', '数科公司', '智科公司'], group: '收文类型', row: 1, span: 1 },
-  { id: 'department', label: '所在部门', value: '集团办', required: true, type: 'select', options: ['集团办', '数科公司', '智科公司', '其他部门'], group: '收文类型', row: 1, span: 1 },
-  { id: 'external', label: '集团外收文', value: '否', required: true, type: 'radio', options: ['是', '否'], group: '收文类型', row: 2, span: 1 },
-  { id: 'level', label: '收文层级', value: '公司', required: true, type: 'radio', options: ['公司', '部门'], group: '收文类型', row: 2, span: 1 },
-  { id: 'urgency', label: '紧急程度', value: '普通', required: true, type: 'select', options: ['普通', '紧急', '特急'], group: '收文类型', row: 3, span: 1 },
-  { id: 'source', label: '来文单位', value: '', required: true, type: 'text', group: '收文类型', row: 3, span: 1 },
-  { id: 'primaryType', label: '一级类型', value: '红头文件', required: false, type: 'select', options: ['红头文件', '普通文件', '其他'], group: '收文类型', row: 4, span: 1 },
-  { id: 'secondaryType', label: '二级类型', value: '公司收文', required: false, type: 'select', options: ['公司收文', '部门收文', '其他'], group: '收文类型', row: 4, span: 1 },
-  { id: 'documentCategory', label: '文种', value: '通知', required: false, type: 'select', options: ['通知', '公告', '决定', '意见', '函'], group: '收文类型', row: 5, span: 2 },
-  // 基础信息（包含密级信息）
+  // 基础信息
   { id: 'title', label: '标题', value: '', required: true, type: 'text', group: '基础信息', row: 1, span: 2 },
-  { id: 'receiver', label: '收文人', value: '收文人XXX', required: true, type: 'text', group: '基础信息', row: 2, span: 1 },
-  { id: 'receiveDate', label: '收文日期', value: '', required: true, type: 'text', group: '基础信息', row: 2, span: 1 },
-  { id: 'confidentiality', label: '密级', value: '无', required: true, type: 'select', options: ['无', '秘密', '机密', '核心机密', '绝密'], group: '基础信息', row: 3, span: 1 },
-  { id: 'disclosureMethod', label: '信息公开方式', value: '公开', required: false, type: 'select', options: ['公开', '内部', '保密'], group: '基础信息', row: 3, span: 1 },
-  { id: 'confidentialItems', label: '主密项清单', value: '', required: false, type: 'text', group: '基础信息', row: 4, span: 2 },
-  { id: 'confidentialPeriod', label: '保密期限', value: '', required: false, type: 'text', group: '基础信息', row: 5, span: 1 },
-  { id: 'distributionScope', label: '分发范围', value: '', required: false, type: 'text', group: '基础信息', row: 5, span: 1 },
-  { id: 'attachmentTitle', label: '附件标题', value: '', required: false, type: 'text', group: '基础信息', row: 6, span: 2 },
-  { id: 'remarks', label: '备注', value: '', required: false, type: 'textarea', group: '基础信息', row: 7, span: 2 },
+  { id: 'documentCode', label: '文件编码', value: '092-GN-A-2025-RU-005', required: true, type: 'text', group: '基础信息', row: 2, span: 1 },
+  { id: 'incomingDocNumber', label: '来文字号', value: '', required: false, type: 'text', group: '基础信息', row: 2, span: 1 },
+  { id: 'receiveDate', label: '收文日期', value: '2025-11-14', required: true, type: 'date', group: '基础信息', row: 3, span: 1 },
+  { id: 'originalDocDate', label: '原文日期', value: '', required: true, type: 'date', group: '基础信息', row: 3, span: 1 },
+  { id: 'issuingAuthority', label: '来文机关', value: '', required: true, type: 'text', group: '基础信息', row: 4, span: 2 },
+  { id: 'receiveSource', label: '收文来源', value: '集团外', required: true, type: 'radio', options: ['集团外', '集团内'], group: '基础信息', row: 5, span: 1 },
+  { id: 'documentType', label: '文件类型', value: '', required: true, type: 'select', options: ['红头文件', '普通文件', '其他'], group: '基础信息', row: 5, span: 1 },
+  { id: 'publishToColumn', label: '是否发布到专栏', value: '是', required: false, type: 'radio', options: ['是', '否'], group: '基础信息', row: 6, span: 2 },
+  { id: 'confidentiality', label: '密级', value: '无', required: true, type: 'select', options: ['无', '秘密', '机密', '核心机密', '绝密'], group: '基础信息', row: 7, span: 1 },
+  { id: 'disclosureMethod', label: '公开方式', value: '公开', required: true, type: 'select', options: ['公开', '内部', '保密'], group: '基础信息', row: 7, span: 1 },
+  { id: 'urgencyLevel', label: '紧急程度', value: '普通', required: false, type: 'select', options: ['普通', '紧急', '特急'], group: '基础信息', row: 8, span: 1 },
+  { id: 'pageCount', label: '页数', value: '', required: true, type: 'text', group: '基础信息', row: 8, span: 1 },
+  { id: 'attachmentTitle', label: '附件标题', value: '', required: false, type: 'textarea', group: '基础信息', row: 9, span: 2 },
+  { id: 'remarks', label: '备注', value: '', required: false, type: 'textarea', group: '基础信息', row: 10, span: 2 },
 ];
 
 export const ReceiveEditor: React.FC = () => {
