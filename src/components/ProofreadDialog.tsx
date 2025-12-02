@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ProofreadError } from '../types';
 import { replaceError, replaceErrors } from '../services/proofreadService';
 import './ProofreadDialog.css';
 
 interface ProofreadDialogProps {
+  isOpen: boolean;
   content: string;
   errors: ProofreadError[];
   onClose: () => void;
@@ -12,6 +13,7 @@ interface ProofreadDialogProps {
 }
 
 export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
+  isOpen,
   content,
   errors,
   onClose,
@@ -21,6 +23,8 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
   const [selectedErrors, setSelectedErrors] = useState<Set<string>>(new Set());
   const [filterType, setFilterType] = useState<string>('all');
   const [filteredErrors, setFilteredErrors] = useState<ProofreadError[]>(errors);
+  // 存储每个错误项编辑后的建议文本
+  const [editedSuggestions, setEditedSuggestions] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (filterType === 'all') {
@@ -29,6 +33,20 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
       setFilteredErrors(errors.filter(e => e.errorType === filterType));
     }
   }, [errors, filterType]);
+
+  // 初始化编辑建议文本
+  useEffect(() => {
+    const initialSuggestions: Record<string, string> = {};
+    errors.forEach(error => {
+      if (!editedSuggestions[error.id]) {
+        initialSuggestions[error.id] = error.suggestedText;
+      }
+    });
+    if (Object.keys(initialSuggestions).length > 0) {
+      setEditedSuggestions(prev => ({ ...prev, ...initialSuggestions }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errors]);
 
   const handleToggleError = (errorId: string) => {
     const newSelected = new Set(selectedErrors);
@@ -40,10 +58,62 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
     setSelectedErrors(newSelected);
   };
 
+  // 用于测量文本宽度的隐藏元素
+  const measureRef = useRef<HTMLSpanElement | null>(null);
+
+  const measureTextWidth = (text: string, inputElement: HTMLInputElement): number => {
+    if (!measureRef.current) {
+      const span = document.createElement('span');
+      span.style.visibility = 'hidden';
+      span.style.position = 'absolute';
+      span.style.whiteSpace = 'pre';
+      span.style.pointerEvents = 'none';
+      document.body.appendChild(span);
+      measureRef.current = span;
+    }
+    
+    const span = measureRef.current;
+    const style = window.getComputedStyle(inputElement);
+    span.style.fontSize = style.fontSize;
+    span.style.fontFamily = style.fontFamily;
+    span.style.fontWeight = style.fontWeight;
+    span.style.letterSpacing = style.letterSpacing;
+    span.textContent = text || ' ';
+    return Math.max(span.offsetWidth, 20);
+  };
+
+  const handleSuggestionChange = (errorId: string, newSuggestion: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    setEditedSuggestions(prev => ({
+      ...prev,
+      [errorId]: newSuggestion
+    }));
+    
+    // 动态调整输入框宽度
+    const input = event.target;
+    const width = measureTextWidth(newSuggestion, input);
+    input.style.width = `${width}px`;
+  };
+
+  // 清理测量元素
+  useEffect(() => {
+    return () => {
+      if (measureRef.current && measureRef.current.parentNode) {
+        measureRef.current.parentNode.removeChild(measureRef.current);
+      }
+    };
+  }, []);
+
   const handleReplace = (errorId: string) => {
-    const newContent = replaceError(content, errorId, errors);
+    const customReplacement = editedSuggestions[errorId];
+    const newContent = replaceError(content, errorId, errors, customReplacement);
     onContentChange(newContent);
     onErrorRemove(errorId);
+    // 清理编辑状态
+    setEditedSuggestions(prev => {
+      const newState = { ...prev };
+      delete newState[errorId];
+      return newState;
+    });
   };
 
   const handleReplaceAll = () => {
@@ -51,9 +121,29 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
       alert('请先选择要替换的错误');
       return;
     }
-    const newContent = replaceErrors(content, Array.from(selectedErrors), errors);
-    onContentChange(newContent);
-    selectedErrors.forEach(id => onErrorRemove(id));
+    let result = content;
+    // 从后往前替换，避免位置偏移
+    const sortedErrors = errors
+      .filter(e => selectedErrors.has(e.id))
+      .sort((a, b) => b.position - a.position);
+
+    sortedErrors.forEach(error => {
+      const customReplacement = editedSuggestions[error.id] || error.suggestedText;
+      const before = result.substring(0, error.position);
+      const after = result.substring(error.position + error.length);
+      result = before + customReplacement + after;
+    });
+
+    onContentChange(result);
+    selectedErrors.forEach(id => {
+      onErrorRemove(id);
+      // 清理编辑状态
+      setEditedSuggestions(prev => {
+        const newState = { ...prev };
+        delete newState[id];
+        return newState;
+      });
+    });
     setSelectedErrors(new Set());
   };
 
@@ -72,8 +162,9 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
   };
 
   return (
-    <div className="proofread-overlay" onClick={onClose}>
-      <div className="proofread-dialog" onClick={(e) => e.stopPropagation()}>
+    <>
+      {isOpen && <div className="proofread-overlay" onClick={onClose}></div>}
+      <div className={`proofread-drawer ${isOpen ? 'open' : ''}`}>
         <div className="proofread-header">
           <h3 className="proofread-title">智能核稿</h3>
           <button className="proofread-close" onClick={onClose}>
@@ -82,19 +173,8 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
             </svg>
           </button>
         </div>
-        <div className="proofread-body">
-          <div className="proofread-checkboxes">
-            {filteredErrors.map((error) => (
-              <label key={error.id} className="proofread-checkbox-item">
-                <input
-                  type="checkbox"
-                  checked={selectedErrors.has(error.id)}
-                  onChange={() => handleToggleError(error.id)}
-                />
-              </label>
-            ))}
-          </div>
-          <div className="proofread-main">
+        <div className="proofread-content">
+          <div className="proofread-filter-container">
             <select
               className="proofread-filter"
               value={filterType}
@@ -107,67 +187,84 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
               <option value="grammar">语法错误</option>
               <option value="other">其他错误</option>
             </select>
-            <div className="proofread-errors">
-              {filteredErrors.length === 0 ? (
-                <div className="proofread-empty">未检测到错误</div>
-              ) : (
-                filteredErrors.map((error) => (
-                  <div key={error.id} className="proofread-error-item">
-                    <div className="proofread-error-content">
-                      <div className="proofread-error-row">
-                        <span className="proofread-error-label">错词：</span>
-                        <span className="proofread-error-value">{error.originalText}</span>
-                      </div>
-                      <div className="proofread-error-row">
-                        <span className="proofread-error-label">修改建议：</span>
-                        <span className="proofread-error-suggestion-text">
-                          {error.originalText}建议替换为
-                        </span>
-                        <button
-                          className="proofread-error-suggestion-link"
-                          onClick={() => handleReplace(error.id)}
-                        >
-                          {error.suggestedText}
-                        </button>
-                      </div>
-                      <div className="proofread-error-row">
-                        <span className="proofread-error-label">错误原因：</span>
-                        <span className="proofread-error-reason-tag">{error.errorReason}</span>
-                      </div>
+          </div>
+          <div className="proofread-errors">
+            {filteredErrors.length === 0 ? (
+              <div className="proofread-empty">未检测到错误</div>
+            ) : (
+              filteredErrors.map((error) => (
+                <div key={error.id} className="proofread-error-item">
+                  <label className="proofread-checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={selectedErrors.has(error.id)}
+                      onChange={() => handleToggleError(error.id)}
+                    />
+                  </label>
+                  <div className="proofread-error-content">
+                    <div className="proofread-error-row">
+                      <span className="proofread-error-label">错词：</span>
+                      <span className="proofread-error-value">{error.originalText}</span>
                     </div>
-                    <div className="proofread-error-actions">
-                      <button
-                        className="proofread-action-icon add-icon"
-                        onClick={() => handleAddToDictionary(error)}
-                        title="添加专业词库"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M8 3V13M3 8H13" stroke="#7d8696" strokeWidth="1.5" strokeLinecap="round"/>
-                        </svg>
-                      </button>
-                      <button
-                        className="proofread-action-icon delete-icon"
-                        onClick={() => onErrorRemove(error.id)}
-                        title="删除"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M4 4L12 12M4 12L12 4" stroke="#f37130" strokeWidth="1.5" strokeLinecap="round"/>
-                        </svg>
-                      </button>
-                      <button
-                        className="proofread-action-icon replace-icon"
-                        onClick={() => handleReplace(error.id)}
-                        title="替换正文"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M8 4L12 8L8 12M4 4L8 8L4 12" stroke="#004a86" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                      </button>
+                    <div className="proofread-error-row">
+                      <span className="proofread-error-label">修改建议：</span>
+                      <span className="proofread-error-suggestion-text">
+                        {error.originalText}建议替换为
+                      </span>
+                      <input
+                        type="text"
+                        className="proofread-error-suggestion-input"
+                        value={editedSuggestions[error.id] ?? error.suggestedText}
+                        onChange={(e) => handleSuggestionChange(error.id, e.target.value, e)}
+                        onClick={(e) => e.stopPropagation()}
+                        maxLength={50}
+                        ref={(input) => {
+                          if (input) {
+                            // 初始化时设置宽度
+                            const text = (editedSuggestions[error.id] ?? error.suggestedText) || ' ';
+                            const width = measureTextWidth(text, input);
+                            input.style.width = `${width}px`;
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className="proofread-error-row">
+                      <span className="proofread-error-label">错误原因：</span>
+                      <span className="proofread-error-reason-tag">{error.errorReason}</span>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
+                  <div className="proofread-error-actions">
+                    <button
+                      className="proofread-action-icon add-icon"
+                      onClick={() => handleAddToDictionary(error)}
+                      title="反馈专业词库意见"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 3V13M3 8H13" stroke="#7d8696" strokeWidth="1.5" strokeLinecap="round"/>
+                      </svg>
+                    </button>
+                    <button
+                      className="proofread-action-icon delete-icon"
+                      onClick={() => onErrorRemove(error.id)}
+                      title="移除建议"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 4L12 12M4 12L12 4" stroke="#f37130" strokeWidth="1.5" strokeLinecap="round"/>
+                      </svg>
+                    </button>
+                    <button
+                      className="proofread-action-icon replace-icon"
+                      onClick={() => handleReplace(error.id)}
+                      title="替换正文"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 4L12 8L8 12M4 4L8 8L4 12" stroke="#004a86" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
         <div className="proofread-footer">
@@ -179,6 +276,6 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </>
   );
 };

@@ -1,11 +1,16 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import { TextEditor } from './TextEditor';
+import { ReceiveEditor } from './ReceiveEditor';
 import { DocumentComparison } from './components/DocumentComparison';
 import { ComparisonDetail } from './components/ComparisonDetail';
+import { QuickNavigation } from './components/QuickNavigation';
+import './App.css';
 
 // 根据 URL 路径决定渲染哪个组件
 const App: React.FC = () => {
+  const [isNavCollapsed, setIsNavCollapsed] = useState<boolean>(false);
+  
   // 获取当前路径，移除 base 路径前缀（/OA/）
   let path = window.location.pathname;
   const basePath = '/OA';
@@ -22,20 +27,67 @@ const App: React.FC = () => {
   
   console.log('Current path:', path);
   
+  // 监听导航栏收缩状态
+  useEffect(() => {
+    const handleNavToggle = (event: CustomEvent<boolean>) => {
+      setIsNavCollapsed(event.detail);
+    };
+    
+    window.addEventListener('navToggle' as any, handleNavToggle as EventListener);
+    
+    return () => {
+      window.removeEventListener('navToggle' as any, handleNavToggle as EventListener);
+    };
+  }, []);
+  
   // 先检查更具体的路径（详情页面）
   if (path === '/comparison/detail' || path.endsWith('/comparison/detail')) {
     console.log('Rendering ComparisonDetail');
-    return <ComparisonDetail />;
+    return (
+      <div className={`app-container ${isNavCollapsed ? 'nav-collapsed' : ''}`}>
+        <QuickNavigation />
+        <div className="app-content">
+          <ComparisonDetail />
+        </div>
+      </div>
+    );
+  }
+  
+  // 检查收文页面
+  if (path === '/receive' || path.includes('/receive')) {
+    console.log('Rendering ReceiveEditor');
+    return (
+      <div className={`app-container ${isNavCollapsed ? 'nav-collapsed' : ''}`}>
+        <QuickNavigation />
+        <div className="app-content">
+          <ReceiveEditor />
+        </div>
+      </div>
+    );
   }
   
   // 再检查通用路径（对比页面）
   if (path === '/comparison' || path.includes('/comparison') || path.includes('/compare')) {
     console.log('Rendering DocumentComparison');
-    return <DocumentComparison />;
+    return (
+      <div className={`app-container ${isNavCollapsed ? 'nav-collapsed' : ''}`}>
+        <QuickNavigation />
+        <div className="app-content">
+          <DocumentComparison />
+        </div>
+      </div>
+    );
   }
   
   console.log('Rendering TextEditor');
-  return <TextEditor />;
+  return (
+    <div className={`app-container ${isNavCollapsed ? 'nav-collapsed' : ''}`}>
+      <QuickNavigation />
+      <div className="app-content">
+        <TextEditor />
+      </div>
+    </div>
+  );
 };
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

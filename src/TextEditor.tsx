@@ -1,7 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { FormPanel } from './components/FormPanel';
 import { EditorPanel } from './components/EditorPanel';
 import { AttachmentCheckDialog } from './components/AttachmentCheckDialog';
+import { SmartEditDrawer } from './components/SmartEditDrawer';
+import { KnowledgeAssistant } from './components/KnowledgeAssistant';
 import { extractFieldInfo } from './services/aiService';
 import { smartFormatAdjust, analyzeFormat, FormatOptions } from './services/formatService';
 // import { checkAttachmentConsistency } from './services/attachmentCheckService'; // 暂时不使用真实校验
@@ -56,6 +58,18 @@ export const TextEditor: React.FC = () => {
   const [attachmentCheckIssues, setAttachmentCheckIssues] = useState<AttachmentIssue[]>([]);
   const [showAttachmentCheckDialog, setShowAttachmentCheckDialog] = useState<boolean>(false);
   const [isCheckingAttachments, setIsCheckingAttachments] = useState<boolean>(false);
+
+  // 智能编辑抽屉状态
+  const [showSmartEditDrawer, setShowSmartEditDrawer] = useState<boolean>(false);
+  const [smartEditMode, setSmartEditMode] = useState<'draft' | 'polish' | 'continue' | 'expand' | 'summarize'>('draft');
+  const [selectedText, setSelectedText] = useState<string>('');
+
+  // 知识助手状态
+  const [showKnowledgeAssistant, setShowKnowledgeAssistant] = useState<boolean>(false);
+  const [floatButtonPosition, setFloatButtonPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const floatButtonRef = useRef<HTMLButtonElement>(null);
+  const isDraggingRef = useRef<boolean>(false);
+  const dragStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // 处理字段值变化
   const handleFieldChange = useCallback((fieldId: string, value: string) => {
@@ -236,6 +250,16 @@ export const TextEditor: React.FC = () => {
     }
   }, []);
 
+  // 处理智能拟稿插入/覆盖
+  const handleDraftInsert = useCallback((content: string, mode: 'replace' | 'insert') => {
+    if (mode === 'replace') {
+      setEditorContent(content);
+    } else {
+      // 插入模式：在当前位置插入，如果没有内容则直接设置
+      setEditorContent(prev => prev ? prev + '\n\n' + content : content);
+    }
+  }, []);
+
   // 处理粘贴事件
   const handlePaste = useCallback(async (pastedText: string) => {
     // 检查哪些字段是空的
@@ -348,6 +372,11 @@ export const TextEditor: React.FC = () => {
             onDismissFormatAnalysis={handleDismissFormatAnalysis}
             isLeftPanelCollapsed={isLeftPanelCollapsed}
             onLeftPanelCollapseChange={setIsLeftPanelCollapsed}
+            onOpenSmartEditDrawer={(mode, text) => {
+              setSmartEditMode(mode);
+              setSelectedText(text || '');
+              setShowSmartEditDrawer(true);
+            }}
           />
         </div>
       </div>
@@ -381,6 +410,104 @@ export const TextEditor: React.FC = () => {
           issues={attachmentCheckIssues}
           onIgnore={handleIgnoreAndSubmit}
           onCancel={handleCancelSubmit}
+        />
+      )}
+
+      {showSmartEditDrawer && (
+        <SmartEditDrawer
+          isOpen={showSmartEditDrawer}
+          onClose={() => setShowSmartEditDrawer(false)}
+          onInsert={handleDraftInsert}
+          initialMode={smartEditMode}
+          selectedText={selectedText}
+        />
+      )}
+
+      {/* 浮动知识助手按钮 */}
+      {!showKnowledgeAssistant && (
+        <button
+          ref={floatButtonRef}
+          className="knowledge-assistant-float-button"
+          style={{
+            left: floatButtonPosition.x || undefined,
+            bottom: floatButtonPosition.y || undefined,
+            right: floatButtonPosition.x ? undefined : 24,
+            top: floatButtonPosition.y ? undefined : 'auto'
+          }}
+          onMouseDown={(e) => {
+            if (e.button !== 0) return; // 只处理左键
+            e.preventDefault();
+            isDraggingRef.current = false;
+            
+            const button = floatButtonRef.current;
+            if (!button) return;
+            
+            const rect = button.getBoundingClientRect();
+            // 计算当前按钮的 left 和 bottom 值
+            const currentLeft = floatButtonPosition.x || (window.innerWidth - rect.width - 24);
+            const currentBottom = floatButtonPosition.y || 24;
+            
+            // 记录鼠标相对于按钮的偏移
+            dragStartPosRef.current = {
+              x: e.clientX - rect.left,
+              y: e.clientY - rect.top
+            };
+            
+            const handleMouseMove = (moveEvent: MouseEvent) => {
+              isDraggingRef.current = true;
+              
+              // 计算新位置（基于鼠标位置减去偏移）
+              const newLeft = moveEvent.clientX - dragStartPosRef.current.x;
+              const newBottom = window.innerHeight - (moveEvent.clientY - dragStartPosRef.current.y) - 56;
+              
+              // 限制在窗口内
+              const maxLeft = window.innerWidth - 56;
+              const maxBottom = window.innerHeight - 56;
+              const minLeft = 0;
+              const minBottom = 0;
+              
+              setFloatButtonPosition({
+                x: Math.max(minLeft, Math.min(maxLeft, newLeft)),
+                y: Math.max(minBottom, Math.min(maxBottom, newBottom))
+              });
+            };
+            const handleMouseUp = () => {
+              document.removeEventListener('mousemove', handleMouseMove);
+              document.removeEventListener('mouseup', handleMouseUp);
+              
+              // 如果只是点击（没有拖拽），打开弹窗
+              setTimeout(() => {
+                if (!isDraggingRef.current) {
+                  setShowKnowledgeAssistant(true);
+                }
+                isDraggingRef.current = false;
+              }, 100);
+            };
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+          }}
+          onClick={(e) => {
+            // 如果拖拽了，阻止点击事件
+            if (isDraggingRef.current) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          title="知识助手（可拖拽）"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="10" fill="#0069AC"/>
+            <circle cx="12" cy="9" r="3" fill="white"/>
+            <path d="M7 18C7 15 9 13 12 13C15 13 17 15 17 18" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+        </button>
+      )}
+
+      {showKnowledgeAssistant && (
+        <KnowledgeAssistant
+          isOpen={showKnowledgeAssistant}
+          onClose={() => setShowKnowledgeAssistant(false)}
+          buttonPosition={floatButtonPosition}
         />
       )}
     </div>

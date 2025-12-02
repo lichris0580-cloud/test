@@ -1,0 +1,136 @@
+.quick-navigation {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 100vh;
+  width: 200px;
+  background: #ffffff;
+  border-right: 1px solid #e0e0e0;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08);
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.3s ease;
+  overflow: hidden;
+}
+
+.quick-navigation.collapsed {
+  width: 48px;
+}
+
+.nav-toggle-button {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f8f9fa;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.nav-toggle-button:hover {
+  background: #e9ecef;
+  color: #333;
+}
+
+.nav-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+  overflow-y: auto;
+}
+
+.nav-title {
+  padding: 0 16px 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #666;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 8px;
+}
+
+.nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+  text-align: left;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.nav-item:hover {
+  background: #f5f5f5;
+  color: #0069AC;
+}
+
+.nav-item.active {
+  background: #e3f2fd;
+  color: #0069AC;
+  font-weight: 500;
+}
+
+.nav-item.active:hover {
+  background: #d0e7ff;
+}
+
+.nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.nav-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* 滚动条样式 */
+.nav-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nav-content::-webkit-scrollbar-track {
+  background: #f5f5f5;
+}
+
+.nav-content::-webkit-scrollbar-thumb {
+  background: #d0d0d0;
+  border-radius: 3px;
+}
+
+.nav-content::-webkit-scrollbar-thumb:hover {
+  background: #b0b0b0;
+}
+
+/* 收缩状态下的样式调整 */
+.quick-navigation.collapsed .nav-content {
+  display: none;
+}
+
+.quick-navigation.collapsed .nav-toggle-button {
+  justify-content: center;
+}
+

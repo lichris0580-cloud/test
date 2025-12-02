@@ -27,6 +27,7 @@ interface FormPanelProps {
   languageMessage?: string | null;
   onSubmit?: () => void;
   isCheckingAttachments?: boolean;
+  isReceivePage?: boolean;
 }
 
 export const FormPanel: React.FC<FormPanelProps> = ({
@@ -48,17 +49,10 @@ export const FormPanel: React.FC<FormPanelProps> = ({
   onReferenceFilesChange,
   onLanguageDetected,
   onLanguageDetecting,
+  isReceivePage = false,
   isDetectingLanguage = false,
   languageMessage = null
 }) => {
-  // 未使用的函数，保留以备将来使用
-  /*
-  // 未使用的函数，保留以备将来使用
-  /*
-  const getFillableField = (fieldId: string): FillableField | undefined => {
-    return fillableFields.find(f => f.fieldId === fieldId);
-  };
-  */
 
   const renderField = (field: FormField) => {
     const isEmpty = !field.value;
@@ -172,11 +166,11 @@ export const FormPanel: React.FC<FormPanelProps> = ({
           <span className="group-icon">●</span>
           <h3 className="group-title">{groupName}</h3>
           <div className="group-header-actions">
-            {groupName === '发文类型' && (
+            {(groupName === '发文类型' || groupName === '收文类型') && (
               <div className="group-header-buttons">
                 <button className="header-action-button">填写向导</button>
                 <button className="header-action-button">存为常用类型</button>
-                <button className="header-action-button">历史发文类型</button>
+                <button className="header-action-button">{isReceivePage ? '历史收文类型' : '历史发文类型'}</button>
               </div>
             )}
             <button
@@ -292,6 +286,7 @@ export const FormPanel: React.FC<FormPanelProps> = ({
             onReferenceFilesChange={onReferenceFilesChange}
             onLanguageDetected={onLanguageDetected}
             onLanguageDetecting={onLanguageDetecting}
+            isReceivePage={isReceivePage}
           />
         )}
       </div>
@@ -319,7 +314,7 @@ export const FormPanel: React.FC<FormPanelProps> = ({
       />
       <div className="form-panel">
         <div className="form-header">
-          <h1 className="form-title">数科公司发文</h1>
+          <h1 className="form-title">{isReceivePage ? '数科公司收文' : '数科公司发文'}</h1>
         </div>
       <div className="form-content">
         {Object.entries(groupedFields).map(([groupName, groupFields]) => {

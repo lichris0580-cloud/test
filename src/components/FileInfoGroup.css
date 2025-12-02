@@ -246,7 +246,7 @@
   flex-wrap: wrap;
 }
 
-.action-button {
+.file-action-buttons .action-button {
   padding: 6px 14px;
   border: 1px solid #4a90e2;
   border-radius: 4px;
@@ -256,14 +256,25 @@
   color: #4a90e2;
   transition: all 0.2s;
   font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: auto;
+  width: auto;
+  height: auto;
+  box-shadow: none;
+  transform: none;
 }
 
-.action-button:hover {
+.file-action-buttons .action-button:hover {
   background: #4a90e2;
   color: #ffffff;
+  border-color: #4a90e2;
+  transform: none;
+  box-shadow: none;
 }
 
-.action-button.batch-download {
+.file-action-buttons .action-button.batch-download {
   margin-left: auto;
 }
 

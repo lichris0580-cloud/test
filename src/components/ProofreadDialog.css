@@ -4,23 +4,28 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.3);
+  z-index: 999;
+  transition: opacity 0.3s ease;
 }
 
-.proofread-dialog {
-  background: #fcfcfd;
-  border-radius: 0;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+.proofread-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 800px;
-  max-height: 80vh;
+  height: 100vh;
+  background: white;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border-left: 1px solid #e7ebf1;
+}
+
+.proofread-drawer.open {
+  transform: translateX(0);
 }
 
 .proofread-header {
@@ -57,27 +62,28 @@
   opacity: 0.7;
 }
 
-.proofread-body {
-  display: flex;
+.proofread-content {
   flex: 1;
-  overflow: hidden;
-  gap: 12px;
-  padding: 12px 24px;
-}
-
-.proofread-checkboxes {
+  overflow-y: auto;
+  padding: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
+}
+
+.proofread-filter-container {
+  padding: 16px 24px;
+  border-bottom: 1px solid #e7ebf1;
   flex-shrink: 0;
+  background: #ffffff;
 }
 
 .proofread-checkbox-item {
   display: flex;
   align-items: center;
-  padding: 8px 0;
   cursor: pointer;
+  flex-shrink: 0;
+  margin-right: 12px;
 }
 
 .proofread-checkbox-item input[type="checkbox"] {
@@ -94,21 +100,12 @@
   border-color: #004a86;
 }
 
-.proofread-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow: hidden;
-  min-height: 0;
-}
-
 .proofread-filter {
   padding: 4px 12px;
   border: 1px solid #d7dce4;
   border-radius: 4px;
   font-size: 14px;
-  color: #c6cdd7;
+  color: #171c25;
   background: #ffffff;
   cursor: pointer;
   height: 32px;
@@ -125,6 +122,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 16px 24px;
 }
 
 .proofread-empty {
@@ -136,13 +134,13 @@
 
 .proofread-error-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 16px 24px;
+  padding: 16px;
   background: #ffffff;
   border-radius: 8px;
   border: 1px solid #e7ebf1;
-  gap: 8px;
+  gap: 12px;
 }
 
 .proofread-error-content {
@@ -181,20 +179,32 @@
   line-height: 20px;
 }
 
-.proofread-error-suggestion-link {
+.proofread-error-suggestion-input {
   font-size: 12px;
   color: #1059e9;
   font-family: 'Source Han Sans CN', sans-serif;
   line-height: 20px;
   background: none;
   border: none;
-  cursor: pointer;
+  border-bottom: 1px solid #1059e9;
   padding: 0;
+  margin: 0 2px;
+  outline: none;
+  width: auto;
+  min-width: 20px;
+  max-width: 200px;
+  flex: 0 0 auto;
+  display: inline-block;
   text-decoration: none;
+  transition: all 0.2s;
+  box-sizing: content-box;
 }
 
-.proofread-error-suggestion-link:hover {
-  text-decoration: underline;
+.proofread-error-suggestion-input:focus {
+  border-bottom: 1px solid #004a86;
+  background-color: #f0f7ff;
+  border-radius: 2px;
+  padding: 0 2px;
 }
 
 .proofread-error-reason-tag {
@@ -234,12 +244,13 @@
 }
 
 .proofread-footer {
-  padding: 12px 64px;
+  padding: 16px 24px;
   border-top: 1px solid #e7ebf1;
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 12px;
   background: #ffffff;
+  flex-shrink: 0;
 }
 
 .proofread-footer-button {

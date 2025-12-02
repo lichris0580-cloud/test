@@ -18,6 +18,7 @@ interface FileInfoGroupProps {
   onReferenceFilesChange?: (files: UploadedFile[]) => void;
   onLanguageDetected?: (message: string) => void;
   onLanguageDetecting?: () => void;
+  isReceivePage?: boolean;
 }
 
 export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({ 
@@ -34,7 +35,8 @@ export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({
   onAttachmentFilesChange,
   onReferenceFilesChange,
   onLanguageDetected,
-  onLanguageDetecting
+  onLanguageDetecting,
+  isReceivePage = false
 }) => {
   const [activeTab, setActiveTab] = useState<'body' | 'attachment' | 'reference'>('body');
   const [showFileSelectDialog, setShowFileSelectDialog] = useState(false);
@@ -602,20 +604,33 @@ Please complete the writing and submission of the work summary according to the 
 
   const renderActionButtons = (fileType: 'body' | 'attachment' | 'reference') => {
     if (fileType === 'body') {
-      return (
-        <div className="file-action-buttons">
-          <button 
-            className="action-button"
-            onClick={() => handleFileUpload('body')}
-          >
-            上传正文
-          </button>
-          <button className="action-button">插入收文章</button>
-          {bodyFiles.length > 0 && (
-            <button className="action-button batch-download">批量下载</button>
-          )}
-        </div>
-      );
+      if (isReceivePage) {
+        // 收文页面保持原有逻辑
+        return (
+          <div className="file-action-buttons">
+            <button 
+              className="action-button"
+              onClick={() => handleFileUpload('body')}
+            >
+              上传正文
+            </button>
+            <button className="action-button">插入收文章</button>
+            {bodyFiles.length > 0 && (
+              <button className="action-button batch-download">批量下载</button>
+            )}
+          </div>
+        );
+      } else {
+        // 发文页面：去掉上传正文和插入收文章，添加编辑正文
+        return (
+          <div className="file-action-buttons">
+            <button className="action-button">编辑正文</button>
+            {bodyFiles.length > 0 && (
+              <button className="action-button batch-download">批量下载</button>
+            )}
+          </div>
+        );
+      }
     } else if (fileType === 'attachment') {
       return (
         <div className="file-action-buttons">

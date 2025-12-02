@@ -345,19 +345,32 @@
 
 .form-field {
   margin-bottom: 0;
-}
-
-.form-field.empty label {
-  color: #999;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  min-height: 40px;
 }
 
 .form-field label {
-  display: block;
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
   font-size: 13px;
   font-weight: 500;
   color: #333;
   position: relative;
+  background: #E5EDF5;
+  padding: 10px 16px;
+  min-width: 120px;
+  flex-shrink: 0;
+  border-right: 1px solid #e0e0e0;
+}
+
+.form-field.empty label {
+  color: #333;
 }
 
 .required {
@@ -369,13 +382,13 @@
 .form-field input,
 .form-field textarea,
 .form-field select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #d0d0d0;
-  border-radius: 4px;
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 0;
   font-size: 13px;
   font-family: inherit;
-  transition: border-color 0.2s;
+  transition: background-color 0.2s;
   box-sizing: border-box;
   background: #ffffff;
 }
@@ -384,7 +397,7 @@
 .form-field textarea:focus,
 .form-field select:focus {
   outline: none;
-  border-color: #4a90e2;
+  background: #fafafa;
 }
 
 .form-field textarea {
@@ -392,8 +405,14 @@
   min-height: 80px;
 }
 
+.form-field select {
+  cursor: pointer;
+}
+
 .select-wrapper {
   position: relative;
+  flex: 1;
+  display: flex;
 }
 
 .select-wrapper::after {
@@ -411,12 +430,17 @@
 .select-wrapper select {
   appearance: none;
   padding-right: 32px;
+  width: 100%;
+  flex: 1;
 }
 
 .radio-group {
+  flex: 1;
   display: flex;
   gap: 24px;
   align-items: center;
+  padding: 10px 12px;
+  background: white;
 }
 
 .radio-label {
@@ -426,6 +450,11 @@
   cursor: pointer;
   font-size: 13px;
   color: #333;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  min-width: auto;
+  border: none;
 }
 
 .radio-label input[type="radio"] {

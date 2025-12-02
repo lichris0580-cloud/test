@@ -1,0 +1,708 @@
+import React, { useState, useRef, useEffect } from 'react';
+import './KnowledgeAssistant.css';
+
+interface Message {
+  id: string;
+  type: 'user' | 'assistant';
+  content: string;
+  isGenerating?: boolean;
+  references?: Array<{ title: string; url?: string }>;
+  isLiked?: boolean;
+  isDisliked?: boolean;
+}
+
+interface KnowledgeAssistantProps {
+  isOpen: boolean;
+  onClose: () => void;
+  buttonPosition?: { x: number; y: number };
+}
+
+const SUGGESTED_QUESTIONS = [
+  '如何配置发文信息',
+  '如何对比文件的不同版本差异',
+  '如何配置用户角色及权限',
+  'Q234...'
+];
+
+const AI_MODELS = [
+  { id: 'deepseek-v3', name: 'Deepseek-V3' },
+  { id: 'qwen3-32b', name: 'Qwen3-32B' }
+];
+
+const KNOWLEDGE_BASES = [
+  { id: 'all', name: '全部知识库' }
+];
+
+const FILTER_OPTIONS = [
+  { id: 'terminology', label: '行业术语' },
+  { id: 'regulations', label: '规章制度' },
+  { id: 'processes', label: '业务流程' }
+];
+
+export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
+  isOpen,
+  onClose,
+  buttonPosition = { x: 0, y: 0 }
+}) => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [selectedModel, setSelectedModel] = useState(AI_MODELS[0].id);
+  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState(KNOWLEDGE_BASES[0].id);
+  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set());
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const [showKnowledgeBaseDropdown, setShowKnowledgeBaseDropdown] = useState(false);
+  const [messageLikes, setMessageLikes] = useState<Record<string, { liked: boolean; disliked: boolean }>>({});
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const modelDropdownRef = useRef<HTMLDivElement>(null);
+  const knowledgeBaseDropdownRef = useRef<HTMLDivElement>(null);
+  const streamIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 滚动到底部
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // 点击外部关闭下拉菜单
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (modelDropdownRef.current && !modelDropdownRef.current.contains(event.target as Node)) {
+        setShowModelDropdown(false);
+      }
+      if (knowledgeBaseDropdownRef.current && !knowledgeBaseDropdownRef.current.contains(event.target as Node)) {
+        setShowKnowledgeBaseDropdown(false);
+      }
+    };
+
+    if (showModelDropdown || showKnowledgeBaseDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [showModelDropdown, showKnowledgeBaseDropdown]);
+
+  // 处理建议问题点击
+  const handleSuggestedQuestion = (question: string) => {
+    setInputValue(question);
+    handleSend(question);
+  };
+
+  // 发送消息
+  const handleSend = async (text?: string) => {
+    const messageText = text || inputValue.trim();
+    if (!messageText || isGenerating) return;
+
+    // 添加用户消息
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      type: 'user',
+      content: messageText
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setInputValue('');
+    setIsGenerating(true);
+
+    // 添加AI回复占位符
+    const assistantMessage: Message = {
+      id: `assistant-${Date.now()}`,
+      type: 'assistant',
+      content: '开始处理...',
+      isGenerating: true
+    };
+
+    setMessages(prev => [...prev, assistantMessage]);
+
+    // 模拟AI回复（流式输出效果）
+    const { content: mockResponse, references } = getMockResponse(messageText);
+    let currentIndex = 0;
+    
+    // 清除之前的 interval（如果有）
+    if (streamIntervalRef.current) {
+      clearInterval(streamIntervalRef.current);
+    }
+    
+    const streamInterval = setInterval(() => {
+      if (currentIndex < mockResponse.length) {
+        const chunk = mockResponse.substring(0, currentIndex + 1);
+        setMessages(prev => prev.map(msg => 
+          msg.id === assistantMessage.id 
+            ? { ...msg, content: chunk, isGenerating: true }
+            : msg
+        ));
+        currentIndex++;
+      } else {
+        clearInterval(streamInterval);
+        streamIntervalRef.current = null;
+        setMessages(prev => prev.map(msg => 
+          msg.id === assistantMessage.id 
+            ? { ...msg, content: mockResponse, isGenerating: false, references }
+            : msg
+        ));
+        setIsGenerating(false);
+      }
+    }, 30); // 每30ms输出一个字符，模拟流式效果
+    
+    streamIntervalRef.current = streamInterval;
+  };
+
+  // 复制消息内容
+  const handleCopy = async (content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      // 可以添加一个提示
+      alert('内容已复制到剪贴板');
+    } catch (err) {
+      console.error('复制失败:', err);
+      alert('复制失败，请手动复制');
+    }
+  };
+
+  // 点赞/点踩
+  const handleLike = (messageId: string) => {
+    setMessageLikes(prev => {
+      const current = prev[messageId] || { liked: false, disliked: false };
+      return {
+        ...prev,
+        [messageId]: {
+          liked: !current.liked,
+          disliked: false
+        }
+      };
+    });
+  };
+
+  const handleDislike = (messageId: string) => {
+    setMessageLikes(prev => {
+      const current = prev[messageId] || { liked: false, disliked: false };
+      return {
+        ...prev,
+        [messageId]: {
+          liked: false,
+          disliked: !current.disliked
+        }
+      };
+    });
+  };
+
+  // 根据问题生成模拟回复
+  const getMockResponse = (question: string): { content: string; references: Array<{ title: string; url?: string }> } => {
+    if (question.includes('配置发文信息') || question.includes('发文')) {
+      return {
+        content: `配置发文信息的步骤如下：
+
+
+1. **进入发文管理模块**
+   - 在OA系统主界面，点击"发文管理"菜单
+   - 选择"新建发文"或"发文配置"
+
+2. **填写基本信息**
+   - 标题：输入文件标题
+   - 文种：选择通知、决定、意见等
+   - 紧急程度：选择普通、紧急或特急
+   - 密级：根据文件内容选择相应密级
+
+3. **设置发文类型**
+   - 选择一级类型（如：红头文件、普通文件）
+   - 选择二级类型（如：公司发文、部门发文）
+   - 确定发文层级（公司级或部门级）
+
+4. **配置收文信息**
+   - 主送：选择或输入主送单位
+   - 抄送：选择或输入抄送单位
+   - 分发范围：设置文件分发范围
+
+5. **上传附件**
+   - 点击"上传附件"按钮
+   - 选择需要附加的文件
+   - 确认附件信息无误
+
+6. **提交审核**
+   - 检查所有信息无误后
+   - 点击"保存草稿"或"提交审核"
+   - 等待审核通过后即可正式发文
+
+如有疑问，可联系系统管理员或查看操作手册。`,
+        references: [
+          { title: 'OA系统发文操作手册', url: '#' },
+          { title: '发文配置常见问题', url: '#' },
+          { title: '系统管理员联系方式', url: '#' }
+        ]
+      };
+    } else if (question.includes('版本差异') || question.includes('对比')) {
+      return {
+        content: `对比文件不同版本差异的方法：
+
+
+1. **打开文件版本管理**
+   - 在文件列表中，找到需要对比的文件
+   - 点击文件右侧的"版本历史"按钮
+   - 系统会显示该文件的所有历史版本
+
+2. **选择对比版本**
+   - 在版本列表中，勾选需要对比的两个版本
+   - 点击"对比版本"按钮
+   - 系统会自动生成对比视图
+
+3. **查看差异内容**
+   - **新增内容**：以绿色背景高亮显示
+   - **删除内容**：以红色删除线标记
+   - **修改内容**：同时显示原内容和修改后内容
+   - **未变更内容**：正常显示
+
+4. **使用对比工具**
+   - 可以逐行查看差异
+   - 支持按段落、章节筛选差异
+   - 可以导出对比报告
+
+5. **恢复历史版本**
+   - 如需恢复到某个历史版本
+   - 点击对应版本的"恢复"按钮
+   - 确认后即可恢复
+
+提示：建议定期保存重要文件的版本，以便后续对比和恢复。`,
+        references: [
+          { title: '文件版本管理指南', url: '#' },
+          { title: '版本对比功能说明', url: '#' }
+        ]
+      };
+    } else if (question.includes('角色') || question.includes('权限')) {
+      return {
+        content: `配置用户角色及权限的步骤：
+
+
+1. **进入权限管理**
+   - 以系统管理员身份登录
+   - 进入"系统设置" > "权限管理"
+   - 选择"角色管理"或"用户权限"
+
+2. **创建角色**
+   - 点击"新建角色"按钮
+   - 输入角色名称（如：部门负责人、普通员工）
+   - 设置角色描述
+
+3. **配置角色权限**
+   - **模块权限**：勾选可访问的功能模块
+     - 发文管理
+     - 收文管理
+     - 会议管理
+     - 任务督办
+   - **操作权限**：设置具体操作权限
+     - 查看、新建、编辑、删除
+     - 审核、审批、归档
+   - **数据权限**：设置数据访问范围
+     - 全部数据、本部门数据、仅本人数据
+
+4. **分配用户角色**
+   - 在"用户管理"中，选择目标用户
+   - 点击"分配角色"
+   - 选择已创建的角色
+   - 确认分配
+
+5. **权限继承**
+   - 支持角色权限继承
+   - 子角色可继承父角色的基础权限
+   - 可在此基础上添加额外权限
+
+6. **权限测试**
+   - 使用测试账号登录
+   - 验证权限配置是否正确
+   - 确保权限边界清晰
+
+注意事项：
+- 遵循最小权限原则
+- 定期审查和更新权限配置
+- 重要权限变更需审批备案`,
+        references: [
+          { title: '权限管理操作手册', url: '#' },
+          { title: '角色权限配置指南', url: '#' },
+          { title: '权限安全最佳实践', url: '#' }
+        ]
+      };
+    } else {
+      return {
+        content: `关于您的问题，我为您提供以下解答：
+
+
+根据OA系统的相关功能，您可以按照以下步骤进行操作：
+
+1. **查找相关功能模块**
+   - 在系统主界面查找对应功能入口
+   - 查看系统帮助文档
+   - 联系系统管理员获取指导
+
+2. **参考操作手册**
+   - 系统内置了详细的操作指南
+   - 可以搜索关键词查找相关内容
+   - 查看常见问题解答
+
+3. **获取技术支持**
+   - 如遇到具体问题，可提交工单
+   - 联系技术支持团队
+   - 参加系统培训课程
+
+如果您能提供更具体的问题描述，我可以为您提供更精准的解答。`,
+        references: [
+          { title: 'OA系统使用手册', url: '#' },
+          { title: '常见问题解答', url: '#' }
+        ]
+      };
+    }
+  };
+
+  // 停止生成
+  const handleStop = () => {
+    if (streamIntervalRef.current) {
+      clearInterval(streamIntervalRef.current);
+      streamIntervalRef.current = null;
+    }
+    setIsGenerating(false);
+    setMessages(prev => prev.map(msg => 
+      msg.isGenerating ? { ...msg, content: msg.content || '生成已停止', isGenerating: false } : msg
+    ));
+  };
+
+  // 切换筛选选项
+  const handleToggleFilter = (filterId: string) => {
+    setSelectedFilters(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(filterId)) {
+        newSet.delete(filterId);
+      } else {
+        newSet.add(filterId);
+      }
+      return newSet;
+    });
+  };
+
+  // 获取当前选中的模型名称
+  const getCurrentModelName = () => {
+    return AI_MODELS.find(m => m.id === selectedModel)?.name || 'Deepseek-V3';
+  };
+
+  // 获取当前选中的知识库名称
+  const getCurrentKnowledgeBaseName = () => {
+    return KNOWLEDGE_BASES.find(kb => kb.id === selectedKnowledgeBase)?.name || '全部知识库';
+  };
+
+  // 计算弹窗位置（在按钮旁边）
+  const getPanelPosition = () => {
+    const panelWidth = 400;
+    const panelHeight = 600;
+    const buttonSize = 56;
+    const spacing = 12;
+    
+    // 如果没有按钮位置信息，使用默认位置（右下角）
+    if (buttonPosition.x === 0 && buttonPosition.y === 0) {
+      return {
+        right: 24,
+        bottom: 80
+      };
+    }
+    
+    // buttonPosition.x 是 left 值，buttonPosition.y 是 bottom 值
+    const buttonLeft = buttonPosition.x;
+    const buttonBottom = buttonPosition.y;
+    const buttonRight = buttonLeft + buttonSize;
+    const buttonTop = window.innerHeight - buttonBottom - buttonSize;
+    
+    // 计算可用空间
+    const spaceRight = window.innerWidth - buttonRight;
+    const spaceLeft = buttonLeft;
+    const spaceTop = buttonTop;
+    const spaceBottom = buttonBottom;
+    
+    // 优先显示在按钮左侧
+    if (spaceLeft >= panelWidth + spacing) {
+      return {
+        left: buttonLeft - panelWidth - spacing,
+        bottom: Math.max(20, buttonBottom - (panelHeight - buttonSize) / 2)
+      };
+    }
+    // 如果左侧空间不够，显示在右侧
+    else if (spaceRight >= panelWidth + spacing) {
+      return {
+        left: buttonRight + spacing,
+        bottom: Math.max(20, buttonBottom - (panelHeight - buttonSize) / 2)
+      };
+    }
+    // 如果左右都不够，显示在上方
+    else if (spaceTop >= panelHeight + spacing) {
+      return {
+        left: Math.max(20, Math.min(buttonLeft - (panelWidth - buttonSize) / 2, window.innerWidth - panelWidth - 20)),
+        bottom: window.innerHeight - buttonTop + spacing
+      };
+    }
+    // 最后显示在下方
+    else {
+      return {
+        left: Math.max(20, Math.min(buttonLeft - (panelWidth - buttonSize) / 2, window.innerWidth - panelWidth - 20)),
+        bottom: buttonBottom - panelHeight - spacing
+      };
+    }
+  };
+
+  const panelPosition = getPanelPosition();
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="knowledge-assistant-overlay" onClick={onClose}>
+      <div 
+        className="knowledge-assistant-panel" 
+        onClick={(e) => e.stopPropagation()}
+        style={panelPosition}
+      >
+        {/* Header */}
+        <div className="knowledge-assistant-header">
+          <h3 className="knowledge-assistant-title">知识助手</h3>
+          <button className="knowledge-assistant-close" onClick={onClose}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 4L4 12M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="knowledge-assistant-content">
+          {messages.length === 0 ? (
+            <div className="knowledge-assistant-welcome">
+              <div className="assistant-avatar">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="32" cy="32" r="32" fill="#0069AC"/>
+                  <circle cx="32" cy="24" r="8" fill="white"/>
+                  <path d="M20 44C20 38 24 34 32 34C40 34 44 38 44 44" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="welcome-text">
+                <p className="welcome-greeting">您好,我是OA系统小助手</p>
+                <p className="welcome-description">我可以为您提供规章制度、业务流程等咨询服务</p>
+              </div>
+              <div className="suggested-questions">
+                <p className="suggested-questions-title">您是否想问</p>
+                <div className="suggested-questions-list">
+                  {SUGGESTED_QUESTIONS.map((question, index) => (
+                    <button
+                      key={index}
+                      className="suggested-question-item"
+                      onClick={() => handleSuggestedQuestion(question)}
+                    >
+                      <span>{question}</span>
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="messages-container">
+              {messages.map((message) => {
+                const likes = messageLikes[message.id] || { liked: false, disliked: false };
+                return (
+                  <div
+                    key={message.id}
+                    className={`message ${message.type === 'user' ? 'message-user' : 'message-assistant'}`}
+                  >
+                    <div className="message-bubble">
+                      {message.isGenerating && (
+                        <svg className="generating-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <rect x="4" y="2" width="2" height="12" fill="currentColor"/>
+                          <rect x="10" y="2" width="2" height="12" fill="currentColor"/>
+                        </svg>
+                      )}
+                      <div className="message-content">
+                        <span>{message.content}</span>
+                        {message.type === 'assistant' && !message.isGenerating && message.references && message.references.length > 0 && (
+                          <div className="message-references">
+                            <div className="references-title">参考文档：</div>
+                            <div className="references-list">
+                              {message.references.map((ref, index) => (
+                                <a
+                                  key={index}
+                                  href={ref.url || '#'}
+                                  className="reference-item"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    // 可以在这里实现打开文档的逻辑
+                                    console.log('打开文档:', ref.title);
+                                  }}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M3 4H13C13.5523 4 14 4.44772 14 5V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V5C2 4.44772 2.44772 4 3 4Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M5 6H11M5 9H11M5 12H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                  </svg>
+                                  <span>{ref.title}</span>
+                                </a>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {message.type === 'assistant' && !message.isGenerating && (
+                        <div className="message-action-buttons">
+                          <button
+                            className="action-button copy-button"
+                            onClick={() => handleCopy(message.content)}
+                            title="复制"
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                              <path d="m20 20h-20v-17a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3zm-18-2h16v-15a1 1 0 0 0 -1-1h-14a1 1 0 0 0 -1 1zm20-13.816v17.816h-18v2h20v-17a3 3 0 0 0 -2-2.816z"/>
+                            </svg>
+                          </button>
+                          <button
+                            className={`action-button like-button ${likes.liked ? 'active' : ''}`}
+                            onClick={() => handleLike(message.id)}
+                            title="点赞"
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M15.021,7l.336-2.041a3.044,3.044,0,0,0-4.208-3.287A3.139,3.139,0,0,0,9.582,3.225L7.717,7H3a3,3,0,0,0-3,3v9a3,3,0,0,0,3,3H22.018L24,10.963,24.016,7ZM2,19V10A1,1,0,0,1,3,9H7V20H3A1,1,0,0,1,2,19Zm20-8.3L20.33,20H9V8.909l2.419-4.9A1.07,1.07,0,0,1,13.141,3.8a1.024,1.024,0,0,1,.233.84L12.655,9H22Z"/>
+                            </svg>
+                          </button>
+                          <button
+                            className={`action-button dislike-button ${likes.disliked ? 'active' : ''}`}
+                            onClick={() => handleDislike(message.id)}
+                            title="点踩"
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M24,14.214,22,3H3A3,3,0,0,0,0,6v9a3,3,0,0,0,3,3H7.712l1.914,3.879a3.038,3.038,0,0,0,5.721-1.838L15.011,18H24ZM2,15V6A1,1,0,0,1,3,5H7V16H3A1,1,0,0,1,2,15Zm20,1H12.655l.719,4.365a1.024,1.024,0,0,1-.233.84,1.071,1.071,0,0,1-1.722-.212L9,16.091V5H20.33L22,14.3Z"/>
+                            </svg>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="knowledge-assistant-footer">
+          <div className="footer-controls">
+            <div className="footer-controls-bottom">
+              <div className="dropdown-container" ref={modelDropdownRef}>
+                <button
+                  className="model-select-button"
+                  onClick={() => setShowModelDropdown(!showModelDropdown)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+                    <path d="M8 4L8 12M4 8L12 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                  </svg>
+                  <span>{getCurrentModelName()}</span>
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+                {showModelDropdown && (
+                  <div className="dropdown-menu">
+                    {AI_MODELS.map(model => (
+                      <button
+                        key={model.id}
+                        className="dropdown-item"
+                        onClick={() => {
+                          setSelectedModel(model.id);
+                          setShowModelDropdown(false);
+                        }}
+                      >
+                        {model.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="dropdown-container" ref={knowledgeBaseDropdownRef}>
+                <button
+                  className="knowledge-base-select-button"
+                  onClick={() => setShowKnowledgeBaseDropdown(!showKnowledgeBaseDropdown)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M3 4H13C13.5523 4 14 4.44772 14 5V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V5C2 4.44772 2.44772 4 3 4Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M5 6H11M5 9H11M5 12H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                  </svg>
+                  <span>{getCurrentKnowledgeBaseName()}</span>
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+                {showKnowledgeBaseDropdown && (
+                  <div className="dropdown-menu knowledge-base-dropdown">
+                    <div className="knowledge-base-list">
+                      {KNOWLEDGE_BASES.map(kb => (
+                        <button
+                          key={kb.id}
+                          className="dropdown-item knowledge-base-item"
+                          onClick={() => {
+                            setSelectedKnowledgeBase(kb.id);
+                            setShowKnowledgeBaseDropdown(false);
+                          }}
+                        >
+                          {kb.name}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="dropdown-divider"></div>
+                    <div className="filter-checkboxes">
+                      <div className="filter-checkboxes-title">筛选条件</div>
+                      {FILTER_OPTIONS.map(filter => (
+                        <label key={filter.id} className="filter-checkbox">
+                          <input
+                            type="checkbox"
+                            checked={selectedFilters.has(filter.id)}
+                            onChange={() => handleToggleFilter(filter.id)}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <span>{filter.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="input-container">
+            <textarea
+              className="knowledge-input"
+              placeholder={isGenerating ? "生成中..." : "请将您遇到的问题告诉我"}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !isGenerating) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              rows={3}
+              disabled={isGenerating}
+            />
+            {isGenerating ? (
+              <button className="stop-button" onClick={handleStop} title="终止生成" type="button">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="3" y="3" width="10" height="10" rx="1" fill="#000000"/>
+                </svg>
+              </button>
+            ) : (
+              <button
+                className="send-button"
+                onClick={() => handleSend()}
+                disabled={!inputValue.trim()}
+                title="发送"
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M2 8L14 8M10 4L14 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
