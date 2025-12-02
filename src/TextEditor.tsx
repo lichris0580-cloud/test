@@ -430,9 +430,9 @@ export const TextEditor: React.FC = () => {
           className="knowledge-assistant-float-button"
           style={{
             left: floatButtonPosition.x || undefined,
-            bottom: floatButtonPosition.y || undefined,
+            bottom: floatButtonPosition.y || 24,
             right: floatButtonPosition.x ? undefined : 24,
-            top: floatButtonPosition.y ? undefined : 'auto'
+            top: floatButtonPosition.y ? undefined : undefined
           }}
           onMouseDown={(e) => {
             if (e.button !== 0) return; // 只处理左键
