@@ -614,8 +614,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             <button className="toolbar-icon" title="右对齐">☰</button>
             <button className="toolbar-icon" title="两端对齐">☰</button>
             <span className="toolbar-separator"></span>
-            <button className="toolbar-icon" title="项目符号">•</button>
-            <button className="toolbar-icon" title="编号">1.</button>
             <button className="toolbar-icon" title="减少缩进">←</button>
             <button className="toolbar-icon" title="增加缩进">→</button>
             <button className="toolbar-icon" title="行距">☰</button>
