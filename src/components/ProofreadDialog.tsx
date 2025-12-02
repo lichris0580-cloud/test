@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ProofreadError } from '../types';
-import { replaceError, replaceErrors } from '../services/proofreadService';
+import { replaceError } from '../services/proofreadService';
 import './ProofreadDialog.css';
 
 interface ProofreadDialogProps {

@@ -161,7 +161,7 @@ ${taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.taskContent}`).j
  */
 export async function regenerateSummary(
   content: string,
-  instruction: string,
+  _instruction: string,
   onProgress?: (chunk: string) => void,
   signal?: AbortSignal
 ): Promise<{ result: SummaryResult; status: SummaryGenerationStatus; error?: string }> {

@@ -1,4 +1,4 @@
-import { FormField, AIExtractionResult, DraftGenerationConfig, DraftGenerationResult, DraftGenerationStatus } from '../types';
+import { FormField, AIExtractionResult, DraftGenerationConfig, DraftGenerationResult } from '../types';
 
 /**
  * 模拟AI服务调用，识别文本中的字段信息

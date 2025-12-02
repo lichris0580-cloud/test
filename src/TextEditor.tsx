@@ -443,10 +443,6 @@ export const TextEditor: React.FC = () => {
             if (!button) return;
             
             const rect = button.getBoundingClientRect();
-            // 计算当前按钮的 left 和 bottom 值
-            const currentLeft = floatButtonPosition.x || (window.innerWidth - rect.width - 24);
-            const currentBottom = floatButtonPosition.y || 24;
-            
             // 记录鼠标相对于按钮的偏移
             dragStartPosRef.current = {
               x: e.clientX - rect.left,

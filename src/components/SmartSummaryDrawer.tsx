@@ -10,7 +10,7 @@ interface SmartSummaryDrawerProps {
   content: string;
   onClose: () => void;
   onHighlightText?: (position: number, length: number) => void; // 高亮原文中的文本
-  onFillTasks?: (tasks: Array<{ taskTitle: string; taskContent: string }>) => void; // 填充任务督办表单
+  // onFillTasks?: (tasks: Array<{ taskTitle: string; taskContent: string }>) => void; // 填充任务督办表单
 }
 
 const QUICK_QUESTIONS: QuickQuestion[] = [
@@ -24,7 +24,7 @@ export const SmartSummaryDrawer: React.FC<SmartSummaryDrawerProps> = ({
   content,
   onClose,
   onHighlightText,
-  onFillTasks
+  // onFillTasks
 }) => {
   const [status, setStatus] = useState<SummaryGenerationStatus>('idle');
   const [summaryResult, setSummaryResult] = useState<SummaryResult | null>(null);
@@ -245,7 +245,7 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
   };
 
   // 保存编辑的关键词
-  const handleSaveKeyword = (index: number) => {
+  const handleSaveKeyword = (_index: number) => {
     setEditingKeyword(null);
   };
 

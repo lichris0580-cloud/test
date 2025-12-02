@@ -749,11 +749,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               }
             }
           }}
-          onFillTasks={(tasks: Array<{ taskTitle: string; taskContent: string }>) => {
-            // 填充任务督办表单（需要实现）
-            console.log('填充任务:', tasks);
-            alert(`已填充 ${tasks.length} 个任务到督办表单`);
-          }}
         />
       )}
     </div>

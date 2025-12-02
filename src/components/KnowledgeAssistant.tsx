@@ -56,7 +56,7 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const modelDropdownRef = useRef<HTMLDivElement>(null);
   const knowledgeBaseDropdownRef = useRef<HTMLDivElement>(null);
-  const streamIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const streamIntervalRef = useRef<number | null>(null);
 
   // 滚动到底部
   useEffect(() => {
@@ -411,7 +411,7 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
     const spaceRight = window.innerWidth - buttonRight;
     const spaceLeft = buttonLeft;
     const spaceTop = buttonTop;
-    const spaceBottom = buttonBottom;
+    // const spaceBottom = buttonBottom;
     
     // 优先显示在按钮左侧
     if (spaceLeft >= panelWidth + spacing) {
