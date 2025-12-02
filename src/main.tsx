@@ -5,11 +5,35 @@ import { ReceiveEditor } from './ReceiveEditor';
 import { DocumentComparison } from './components/DocumentComparison';
 import { ComparisonDetail } from './components/ComparisonDetail';
 import { QuickNavigation } from './components/QuickNavigation';
+import { PasswordDialog } from './components/PasswordDialog';
 import './App.css';
+
+// 检查密码验证状态
+const checkPasswordVerified = (): boolean => {
+  const verified = localStorage.getItem('passwordVerified');
+  const expiry = localStorage.getItem('passwordExpiry');
+  
+  if (!verified || verified !== 'true') {
+    return false;
+  }
+  
+  if (expiry) {
+    const expiryTime = parseInt(expiry, 10);
+    if (Date.now() > expiryTime) {
+      // 已过期，清除验证状态
+      localStorage.removeItem('passwordVerified');
+      localStorage.removeItem('passwordExpiry');
+      return false;
+    }
+  }
+  
+  return true;
+};
 
 // 根据 URL 路径决定渲染哪个组件
 const App: React.FC = () => {
   const [isNavCollapsed, setIsNavCollapsed] = useState<boolean>(false);
+  const [isPasswordVerified, setIsPasswordVerified] = useState<boolean>(false);
   
   // 获取当前路径，移除 base 路径前缀（/OA/）
   let path = window.location.pathname;
@@ -27,6 +51,12 @@ const App: React.FC = () => {
   
   console.log('Current path:', path);
   
+  // 检查密码验证状态
+  useEffect(() => {
+    const verified = checkPasswordVerified();
+    setIsPasswordVerified(verified);
+  }, []);
+
   // 监听导航栏收缩状态
   useEffect(() => {
     const handleNavToggle = (event: CustomEvent<boolean>) => {
@@ -39,6 +69,13 @@ const App: React.FC = () => {
       window.removeEventListener('navToggle' as any, handleNavToggle as EventListener);
     };
   }, []);
+
+  // 如果未通过密码验证，显示密码对话框
+  if (!isPasswordVerified) {
+    return (
+      <PasswordDialog onSuccess={() => setIsPasswordVerified(true)} />
+    );
+  }
   
   // 先检查更具体的路径（详情页面）
   if (path === '/comparison/detail' || path.endsWith('/comparison/detail')) {
