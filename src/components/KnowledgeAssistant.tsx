@@ -39,6 +39,49 @@ const FILTER_OPTIONS = [
   { id: 'processes', label: '业务流程' }
 ];
 
+// 将内容按段落分割，并在段落末尾添加序号标记
+const MessageContentWithNumbers: React.FC<{ content: string }> = ({ content }) => {
+  // 按换行符分割内容
+  const paragraphs = content.split('\n').filter(p => p.trim());
+  const processedParagraphs: React.ReactNode[] = [];
+  let referenceIndex = 1;
+
+  paragraphs.forEach((paragraph, index) => {
+    // 检查是否是标题（以#开头或包含"："且较短）
+    const isTitle = paragraph.trim().startsWith('#') || 
+                   (paragraph.includes('：') && paragraph.length < 50) ||
+                   paragraph.trim().endsWith('：') ||
+                   paragraph.trim().endsWith(':');
+    
+    // 检查是否是列表项（以数字开头）
+    const isListItem = /^\d+[\.、]/.test(paragraph.trim());
+    
+    // 如果不是标题和列表项，且段落较长，添加序号标记
+    if (!isTitle && !isListItem && paragraph.trim().length > 20) {
+      processedParagraphs.push(
+        <React.Fragment key={index}>
+          {paragraph}
+          <span className="reference-marker">{referenceIndex}</span>
+        </React.Fragment>
+      );
+      referenceIndex++;
+    } else {
+      processedParagraphs.push(
+        <React.Fragment key={index}>
+          {paragraph}
+        </React.Fragment>
+      );
+    }
+    
+    // 如果不是最后一段，添加换行
+    if (index < paragraphs.length - 1) {
+      processedParagraphs.push(<br key={`br-${index}`} />);
+    }
+  });
+
+  return <div className="message-content-text">{processedParagraphs}</div>;
+};
+
 export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
   isOpen,
   onClose,
@@ -57,6 +100,7 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
   const modelDropdownRef = useRef<HTMLDivElement>(null);
   const knowledgeBaseDropdownRef = useRef<HTMLDivElement>(null);
   const streamIntervalRef = useRef<number | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // 滚动到底部
   useEffect(() => {
@@ -188,9 +232,13 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
 
   // 根据问题生成模拟回复
   const getMockResponse = (question: string): { content: string; references: Array<{ title: string; url?: string }> } => {
-    if (question.includes('配置发文信息') || question.includes('发文')) {
+    if (question.includes('配置发文信息') || question.includes('发文') || question.includes('审批流程')) {
       return {
-        content: `配置发文信息的步骤如下：
+        content: `发文审批流程说明
+
+为规范公文管理,提高办文效率,确保文件内容合规、程序严谨,特制定本虚拟发文流程。本流程适用于XX单位所有以正式红头文件形式对外发布的通知、决定、函件等。
+
+流程步骤：拟稿、科室初审、法规合规审查、分管领导审核、办公室核稿与编号、主要领导签发印发与归档、公开发布。
 
 
 1. **进入发文管理模块**
@@ -225,9 +273,10 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
 
 如有疑问，可联系系统管理员或查看操作手册。`,
         references: [
-          { title: 'OA系统发文操作手册', url: '#' },
-          { title: '发文配置常见问题', url: '#' },
-          { title: '系统管理员联系方式', url: '#' }
+          { title: '《平台发文操作指南(V3.2)》', url: '#' },
+          { title: '《发文流程常见问题解答(FAQ)》', url: '#' },
+          { title: '《公文格式规范标准》', url: '#' },
+          { title: '《审批流程管理制度》', url: '#' }
         ]
       };
     } else if (question.includes('版本差异') || question.includes('对比')) {
@@ -386,76 +435,83 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
     return KNOWLEDGE_BASES.find(kb => kb.id === selectedKnowledgeBase)?.name || '全部知识库';
   };
 
-  // 计算弹窗位置（在按钮旁边）
-  const getPanelPosition = () => {
-    const panelWidth = 400;
-    const panelHeight = 600;
-    const buttonSize = 56;
+
+  // 计算弹框位置（在按钮旁边）
+  useEffect(() => {
+    if (!isOpen || !panelRef.current) return;
+    
+    const button = document.querySelector('.knowledge-assistant-float-button') as HTMLElement;
+    if (!button) return;
+    
+    const buttonRect = button.getBoundingClientRect();
+    const panel = panelRef.current;
+    const panelWidth = 480;
+    const panelHeight = 780; // 增加30%: 600 * 1.3 = 780
     const spacing = 12;
     
-    // 如果没有按钮位置信息，使用默认位置（右下角）
-    if (buttonPosition.x === 0 && buttonPosition.y === 0) {
-      return {
-        right: 24,
-        bottom: 80
-      };
+    // 计算弹框位置
+    let left = buttonRect.right + spacing;
+    let top = buttonRect.top;
+    
+    // 如果右侧空间不够，放在左侧
+    if (left + panelWidth > window.innerWidth - 24) {
+      left = buttonRect.left - panelWidth - spacing;
     }
     
-    // buttonPosition.x 是 left 值，buttonPosition.y 是 bottom 值
-    const buttonLeft = buttonPosition.x;
-    const buttonBottom = buttonPosition.y;
-    const buttonRight = buttonLeft + buttonSize;
-    const buttonTop = window.innerHeight - buttonBottom - buttonSize;
+    // 如果左侧也不够，放在按钮下方
+    if (left < 24) {
+      left = buttonRect.left;
+      top = buttonRect.bottom + spacing;
+    }
     
-    // 计算可用空间
-    const spaceRight = window.innerWidth - buttonRight;
-    const spaceLeft = buttonLeft;
-    const spaceTop = buttonTop;
-    // const spaceBottom = buttonBottom;
+    // 确保不超出视口
+    if (left + panelWidth > window.innerWidth - 24) {
+      left = window.innerWidth - panelWidth - 24;
+    }
+    if (left < 24) {
+      left = 24;
+    }
     
-    // 优先显示在按钮左侧
-    if (spaceLeft >= panelWidth + spacing) {
-      return {
-        left: buttonLeft - panelWidth - spacing,
-        bottom: Math.max(20, buttonBottom - (panelHeight - buttonSize) / 2)
-      };
+    if (top + panelHeight > window.innerHeight - 24) {
+      top = window.innerHeight - panelHeight - 24;
     }
-    // 如果左侧空间不够，显示在右侧
-    else if (spaceRight >= panelWidth + spacing) {
-      return {
-        left: buttonRight + spacing,
-        bottom: Math.max(20, buttonBottom - (panelHeight - buttonSize) / 2)
-      };
+    if (top < 24) {
+      top = 24;
     }
-    // 如果左右都不够，显示在上方
-    else if (spaceTop >= panelHeight + spacing) {
-      return {
-        left: Math.max(20, Math.min(buttonLeft - (panelWidth - buttonSize) / 2, window.innerWidth - panelWidth - 20)),
-        bottom: window.innerHeight - buttonTop + spacing
-      };
-    }
-    // 最后显示在下方
-    else {
-      return {
-        left: Math.max(20, Math.min(buttonLeft - (panelWidth - buttonSize) / 2, window.innerWidth - panelWidth - 20)),
-        bottom: buttonBottom - panelHeight - spacing
-      };
-    }
-  };
+    
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+  }, [isOpen, buttonPosition]);
 
-  const panelPosition = getPanelPosition();
+  // 点击外部关闭
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (panelRef.current && !panelRef.current.contains(target)) {
+        const button = document.querySelector('.knowledge-assistant-float-button');
+        if (button && !button.contains(target)) {
+          onClose();
+        }
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="knowledge-assistant-overlay" onClick={onClose}>
-      <div 
-        className="knowledge-assistant-panel" 
-        onClick={(e) => e.stopPropagation()}
-        style={panelPosition}
-      >
-        {/* Header */}
-        <div className="knowledge-assistant-header">
+    <div 
+      ref={panelRef}
+      className="knowledge-assistant-panel"
+    >
+      {/* Header */}
+      <div className="knowledge-assistant-header">
           <h3 className="knowledge-assistant-title">知识助手</h3>
           <button className="knowledge-assistant-close" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -469,10 +525,8 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
           {messages.length === 0 ? (
             <div className="knowledge-assistant-welcome">
               <div className="assistant-avatar">
-                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="32" cy="32" r="32" fill="#0069AC"/>
-                  <circle cx="32" cy="24" r="8" fill="white"/>
-                  <path d="M20 44C20 38 24 34 32 34C40 34 44 38 44 44" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="m21 21.5v2c0 .276-.224.5-.5.5s-.5-.224-.5-.5v-2c0-1.93-1.57-3.5-3.5-3.5h-9c-1.93 0-3.5 1.57-3.5 3.5v2c0 .276-.224.5-.5.5s-.5-.224-.5-.5v-2c0-2.481 2.019-4.5 4.5-4.5h9c2.481 0 4.5 2.019 4.5 4.5zm1-14v3c0 .827-.673 1.5-1.5 1.5h-.776c-.621 1.742-2.271 3-4.224 3h-7c-1.953 0-3.602-1.258-4.224-3h-.776c-.827 0-1.5-.673-1.5-1.5v-3c0-.827.673-1.5 1.5-1.5h.551c.252-2.244 2.139-4 4.449-4h3v-1.5c0-.276.224-.5.5-.5s.5.224.5.5v1.5h3c2.31 0 4.197 1.756 4.449 4h.551c.827 0 1.5.673 1.5 1.5zm-17.949 3.5c-.019-.166-.051-.329-.051-.5v-3.5h-.5c-.275 0-.5.225-.5.5v3c0 .275.225.5.5.5zm14.949-.5v-4c0-1.93-1.57-3.5-3.5-3.5h-7c-1.93 0-3.5 1.57-3.5 3.5v4c0 1.93 1.57 3.5 3.5 3.5h7c1.93 0 3.5-1.57 3.5-3.5zm2-3c0-.275-.225-.5-.5-.5h-.5v3.5c0 .171-.032.334-.051.5h.551c.275 0 .5-.225.5-.5zm-6-2.5c-.276 0-.5.224-.5.5v6c0 .276.224.5.5.5s.5-.224.5-.5v-6c0-.276-.224-.5-.5-.5zm-2.013 6.402c.062.269-.104.537-.374.601-.263.062-.538-.102-.601-.374l-.38-1.629h-2.265l-.38 1.629c-.063.27-.328.439-.601.374-.27-.063-.437-.332-.374-.601l1.269-5.434c.136-.58.626-.969 1.219-.969s1.083.389 1.219.968l1.269 5.435zm-1.588-2.402-.655-2.805c-.039-.17-.17-.195-.244-.195s-.205.025-.244.196l-.655 2.804z" fill="#4a90e2"/>
                 </svg>
               </div>
               <div className="welcome-text">
@@ -509,15 +563,20 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
                     <div className="message-bubble">
                       {message.isGenerating && (
                         <svg className="generating-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <rect x="4" y="2" width="2" height="12" fill="currentColor"/>
-                          <rect x="10" y="2" width="2" height="12" fill="currentColor"/>
+                          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="18.85" strokeDashoffset="18.85" fill="none" opacity="0.3"/>
+                          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="18.85" strokeDashoffset="9.42" fill="none"/>
                         </svg>
                       )}
                       <div className="message-content">
-                        <span>{message.content}</span>
+                        <MessageContentWithNumbers content={message.content} />
                         {message.type === 'assistant' && !message.isGenerating && message.references && message.references.length > 0 && (
                           <div className="message-references">
-                            <div className="references-title">参考文档：</div>
+                            <div className="references-title">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M7.835,16.17c-.23-.23-.446-.482-.641-.748-.325-.446-.227-1.072,.22-1.397,.446-.325,1.071-.227,1.397,.219,.129,.178,.274,.349,.437,.511,.803,.803,1.87,1.245,3.005,1.245s2.203-.442,3.005-1.245l5.5-5.5c1.657-1.657,1.657-4.354,0-6.011s-4.354-1.657-6.011,0l-1.058,1.058c-.391,.391-1.023,.391-1.414,0s-.391-1.023,0-1.414l1.058-1.058c2.437-2.438,6.402-2.438,8.839,0,2.437,2.437,2.437,6.402,0,8.839l-5.5,5.5c-1.18,1.181-2.75,1.831-4.419,1.831s-3.239-.65-4.418-1.83Zm-1.582,7.83c1.67,0,3.239-.65,4.419-1.831l1.058-1.058c.391-.39,.391-1.023,0-1.414-.39-.391-1.023-.39-1.414,0l-1.059,1.058c-.803,.803-1.87,1.245-3.005,1.245s-2.202-.442-3.005-1.245-1.245-1.87-1.245-3.005,.442-2.203,1.245-3.005l5.5-5.5c.803-.803,1.87-1.245,3.005-1.245s2.203,.442,3.005,1.245c.16,.161,.306,.332,.436,.51,.324,.447,.949,.547,1.397,.221,.447-.325,.546-.95,.221-1.397-.19-.262-.405-.513-.639-.747-1.181-1.182-2.751-1.832-4.42-1.832s-3.239,.65-4.419,1.831L1.834,13.331C.653,14.511,.003,16.081,.003,17.75c0,1.669,.65,3.239,1.831,4.419,1.18,1.181,2.749,1.831,4.419,1.831Z" fill="currentColor"/>
+                              </svg>
+                              参考文档
+                            </div>
                             <div className="references-list">
                               {message.references.map((ref, index) => (
                                 <a
@@ -526,15 +585,11 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
                                   className="reference-item"
                                   onClick={(e) => {
                                     e.preventDefault();
-                                    // 可以在这里实现打开文档的逻辑
                                     console.log('打开文档:', ref.title);
                                   }}
                                 >
-                                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M3 4H13C13.5523 4 14 4.44772 14 5V13C14 13.5523 13.5523 14 13 14H3C2.44772 14 2 13.5523 2 13V5C2 4.44772 2.44772 4 3 4Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                    <path d="M5 6H11M5 9H11M5 12H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                                  </svg>
-                                  <span>{ref.title}</span>
+                                  <span className="reference-number">{index + 1}</span>
+                                  <span className="reference-title">{ref.title}</span>
                                 </a>
                               ))}
                             </div>
@@ -701,7 +756,6 @@ export const KnowledgeAssistant: React.FC<KnowledgeAssistantProps> = ({
             )}
           </div>
         </div>
-      </div>
     </div>
   );
 };

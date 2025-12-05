@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import './QuickNavigation.css';
 
 interface NavigationItem {
@@ -12,60 +13,32 @@ const navigationItems: NavigationItem[] = [
   {
     id: 'main',
     label: '发文页面',
-    path: '/OA/',
+    path: '/',
   },
   {
     id: 'receive',
     label: '收文页面',
-    path: '/OA/receive',
+    path: '/receive',
+  },
+  {
+    id: 'seal-application',
+    label: '用印申请',
+    path: '/seal-application',
   },
   {
     id: 'comparison',
     label: '文件对比',
-    path: '/OA/comparison',
+    path: '/comparison',
   },
 ];
 
 export const QuickNavigation: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
-  const [currentPath, setCurrentPath] = useState<string>('');
-
-  // 获取当前路径
-  useEffect(() => {
-    const updatePath = () => {
-      let path = window.location.pathname;
-      const basePath = '/OA';
-      
-      if (path.startsWith(basePath)) {
-        path = path.substring(basePath.length) || '/';
-      }
-      
-      if (!path.startsWith('/')) {
-        path = '/' + path;
-      }
-      
-      // 标准化路径
-      if (path === '/' || path === '') {
-        setCurrentPath('/OA/');
-      } else if (path.includes('/comparison')) {
-        setCurrentPath('/OA/comparison');
-      } else if (path.includes('/receive')) {
-        setCurrentPath('/OA/receive');
-      } else {
-        setCurrentPath('/OA/');
-      }
-    };
-
-    updatePath();
-    window.addEventListener('popstate', updatePath);
-    
-    return () => {
-      window.removeEventListener('popstate', updatePath);
-    };
-  }, []);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const handleNavigation = (path: string) => {
-    window.location.href = path;
+    navigate(path);
   };
 
   const toggleCollapse = () => {
@@ -97,7 +70,7 @@ export const QuickNavigation: React.FC = () => {
           <div className="nav-title">快速导航</div>
           <div className="nav-items">
             {navigationItems.map(item => {
-              const isActive = currentPath === item.path;
+              const isActive = location.pathname === item.path;
               return (
                 <button
                   key={item.id}

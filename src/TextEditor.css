@@ -202,15 +202,15 @@ body {
   position: fixed;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
+  border-radius: 8px;
   border: none;
-  background: #0069AC;
+  background: #4a90e2;
   color: white;
   cursor: move;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 105, 172, 0.4);
+  box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4);
   transition: all 0.3s;
   z-index: 1400;
   user-select: none;
@@ -218,14 +218,23 @@ body {
 }
 
 .knowledge-assistant-float-button:hover {
-  background: #005a94;
-  box-shadow: 0 6px 16px rgba(0, 105, 172, 0.5);
+  background: #357abd;
+  box-shadow: 0 6px 16px rgba(74, 144, 226, 0.5);
   transform: scale(1.05);
 }
 
 .knowledge-assistant-float-button:active {
   cursor: grabbing;
   transform: scale(0.95);
+}
+
+.knowledge-assistant-float-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.knowledge-assistant-float-button svg path {
+  fill: white;
 }
 
 /* 响应式设计 */

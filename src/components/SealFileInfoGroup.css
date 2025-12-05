@@ -1,0 +1,174 @@
+.seal-file-info-group {
+  background: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.seal-file-info-tabs {
+  display: flex;
+  border-bottom: 1px solid #e8e8e8;
+  background: #f8f9fa;
+}
+
+.seal-file-info-tab {
+  padding: 12px 20px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-bottom: 2px solid transparent;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seal-file-info-tab:hover {
+  color: #4a90e2;
+  background: #f0f0f0;
+}
+
+.seal-file-info-tab.active {
+  color: #4a90e2;
+  font-weight: 600;
+  border-bottom-color: #4a90e2;
+  background: #ffffff;
+}
+
+.tab-count {
+  background: #4a90e2;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  min-width: 18px;
+  text-align: center;
+}
+
+.seal-file-info-content {
+  padding: 16px;
+}
+
+.seal-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.seal-file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #ffffff;
+  transition: all 0.2s;
+}
+
+.seal-file-item:hover {
+  border-color: #4a90e2;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.seal-file-name {
+  flex: 1;
+  font-size: 13px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 12px;
+}
+
+.seal-file-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.seal-file-action-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+  padding: 0;
+}
+
+.seal-file-action-btn:hover {
+  background: #f0f0f0;
+  color: #4a90e2;
+}
+
+.seal-file-action-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.seal-file-upload-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  border: 2px dashed #d0d0d0;
+  border-radius: 4px;
+  background: #fafafa;
+  margin-bottom: 16px;
+}
+
+.empty-text {
+  font-size: 13px;
+  color: #999;
+}
+
+.seal-file-actions-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.seal-upload-button {
+  padding: 8px 16px;
+  border: 1px solid #4a90e2;
+  background: #4a90e2;
+  color: #ffffff;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.seal-upload-button:hover {
+  background: #357abd;
+  border-color: #357abd;
+}
+
+.seal-batch-download-button {
+  padding: 8px 16px;
+  border: 1px solid #d0d0d0;
+  background: #ffffff;
+  color: #333;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.seal-batch-download-button:hover {
+  background: #f5f5f5;
+  border-color: #4a90e2;
+  color: #4a90e2;
+}
+
+

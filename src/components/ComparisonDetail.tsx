@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getComparisonDetails } from '../services/comparisonService';
 import './ComparisonDetail.css';
 
@@ -13,6 +14,7 @@ interface DifferenceItem {
 type TabType = 'all' | 'deleted' | 'added' | 'modified';
 
 export const ComparisonDetail: React.FC = () => {
+  const navigate = useNavigate();
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [comparisonFile, setComparisonFile] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('all');
@@ -41,22 +43,16 @@ export const ComparisonDetail: React.FC = () => {
           setComparisonFile(comparisonFileObj);
         } else {
           // 如果没有数据，返回对比页面
-          const currentUrl = new URL(window.location.href);
-          const basePath = '/OA';
-          currentUrl.pathname = basePath + '/comparison';
-          window.location.href = currentUrl.toString();
+          navigate('/comparison');
         }
       } catch (error) {
         console.error('加载文件信息失败:', error);
-        const currentUrl = new URL(window.location.href);
-        const basePath = '/OA';
-        currentUrl.pathname = basePath + '/comparison';
-        window.location.href = currentUrl.toString();
+        navigate('/comparison');
       }
     };
     
     loadFilesFromStorage();
-  }, []);
+  }, [navigate]);
 
   // 加载对比详情
   useEffect(() => {

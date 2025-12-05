@@ -56,11 +56,26 @@ export const DocumentComparison: React.FC = () => {
   
   const originalInputRef = useRef<HTMLInputElement>(null);
   const comparisonInputRef = useRef<HTMLInputElement>(null);
+  const infoIconRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  // 验证文件类型
+  const isValidFileType = useCallback((fileName: string): boolean => {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    const allowedExtensions = ['doc', 'docx', 'pdf', 'ofd'];
+    return extension ? allowedExtensions.includes(extension) : false;
+  }, []);
 
   // 处理原始文档上传
   const handleOriginalFileSelect = useCallback((file: File) => {
+    if (!isValidFileType(file.name)) {
+      alert('只支持上传 Word (.doc, .docx)、PDF (.pdf) 和 OFD (.ofd) 格式的文件');
+      return;
+    }
     setOriginalFile(file);
-  }, []);
+  }, [isValidFileType]);
 
   const handleOriginalClick = useCallback(() => {
     originalInputRef.current?.click();
@@ -76,15 +91,32 @@ export const DocumentComparison: React.FC = () => {
   // 处理对比文档上传
   const handleComparisonFilesSelect = useCallback((files: FileList | null) => {
     if (files) {
-      const newFiles: ComparisonFile[] = Array.from(files).map(file => ({
-        id: `comparison_${Date.now()}_${Math.random()}`,
-        name: file.name,
-        size: file.size,
-        file
-      }));
-      setComparisonFiles(prev => [...prev, ...newFiles]);
+      const validFiles: File[] = [];
+      const invalidFiles: string[] = [];
+      
+      Array.from(files).forEach(file => {
+        if (isValidFileType(file.name)) {
+          validFiles.push(file);
+        } else {
+          invalidFiles.push(file.name);
+        }
+      });
+      
+      if (invalidFiles.length > 0) {
+        alert(`以下文件格式不支持，已跳过：\n${invalidFiles.join('\n')}\n\n只支持 Word (.doc, .docx)、PDF (.pdf) 和 OFD (.ofd) 格式的文件`);
+      }
+      
+      if (validFiles.length > 0) {
+        const newFiles: ComparisonFile[] = validFiles.map(file => ({
+          id: `comparison_${Date.now()}_${Math.random()}`,
+          name: file.name,
+          size: file.size,
+          file
+        }));
+        setComparisonFiles(prev => [...prev, ...newFiles]);
+      }
     }
-  }, []);
+  }, [isValidFileType]);
 
   const handleComparisonClick = useCallback(() => {
     comparisonInputRef.current?.click();
@@ -171,6 +203,48 @@ export const DocumentComparison: React.FC = () => {
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
   };
 
+  // 根据文件扩展名获取图标
+  const getFileIcon = (fileName: string) => {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    
+    if (extension === 'pdf') {
+      // PDF图标 - 红色背景
+      return (
+        <svg className="file-icon file-icon-pdf" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" fill="#DC143C" stroke="#DC143C" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M14 2V8H20" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <text x="12" y="16" fontSize="8" fill="white" fontWeight="bold" textAnchor="middle">PDF</text>
+        </svg>
+      );
+    } else if (extension === 'doc' || extension === 'docx') {
+      // Word图标 - 蓝色背景
+      return (
+        <svg className="file-icon file-icon-word" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" fill="#2B579A" stroke="#2B579A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M14 2V8H20" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <text x="12" y="16" fontSize="7" fill="white" fontWeight="bold" textAnchor="middle">W</text>
+        </svg>
+      );
+    } else if (extension === 'ofd') {
+      // OFD图标 - 绿色背景
+      return (
+        <svg className="file-icon file-icon-ofd" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" fill="#52C41A" stroke="#52C41A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M14 2V8H20" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <text x="12" y="16" fontSize="7" fill="white" fontWeight="bold" textAnchor="middle">OFD</text>
+        </svg>
+      );
+    } else {
+      // 默认文件图标
+      return (
+        <svg className="file-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      );
+    }
+  };
+
   const hasResults = results.length > 0;
 
   return (
@@ -180,52 +254,53 @@ export const DocumentComparison: React.FC = () => {
       <div className={`comparison-layout ${hasResults ? 'three-columns' : 'two-columns'}`}>
         {/* 左侧：原始文档上传区域 */}
         <div className="comparison-left-panel">
+          <div className="comparison-panel-header">
+            <h2 className="comparison-panel-title">原始文档</h2>
+          </div>
           <div className="comparison-content">
             <div className="upload-panel">
-              <div className="upload-panel-label">原始文档</div>
-              <div
-                className={`upload-zone ${isDraggingOriginal ? 'dragging' : ''} ${originalFile ? 'has-file' : ''}`}
-                onDragOver={handleOriginalDragOver}
-                onDragLeave={handleOriginalDragLeave}
-                onDrop={handleOriginalDrop}
-                onClick={handleOriginalClick}
-              >
                 <input
                   ref={originalInputRef}
                   type="file"
-                  accept=".docx,.doc,.pdf,.txt"
+                  accept=".docx,.doc,.pdf,.ofd"
                   onChange={handleOriginalInputChange}
                   style={{ display: 'none' }}
                 />
                 {originalFile ? (
-                  <div className="uploaded-file-info">
-                    <svg className="file-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <div className="file-name">{originalFile.name}</div>
-                    <div className="file-size">{formatFileSize(originalFile.size)}</div>
-                    <button
-                      className="remove-file-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOriginalFile(null);
-                      }}
-                    >
-                      ×
-                    </button>
+                  <div className="upload-files-list">
+                    <div className="upload-file-item">
+                      {getFileIcon(originalFile.name)}
+                      <div className="file-info">
+                        <div className="file-name">{originalFile.name}</div>
+                        <div className="file-size">{formatFileSize(originalFile.size)}</div>
+                      </div>
+                      <button
+                        className="remove-file-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOriginalFile(null);
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
                 ) : (
-                  <>
-                    <svg className="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M17 8L12 3L7 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M12 3V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <div className="upload-text">点击或拖拽上传原始文档</div>
-                  </>
-                )}
-              </div>
+                <div
+                  className={`upload-zone-item ${isDraggingOriginal ? 'dragging' : ''}`}
+                  onDragOver={handleOriginalDragOver}
+                  onDragLeave={handleOriginalDragLeave}
+                  onDrop={handleOriginalDrop}
+                  onClick={handleOriginalClick}
+                >
+                  <svg className="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M17 8L12 3L7 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M12 3V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  <div className="upload-text">点击或拖拽上传原始文档</div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -233,32 +308,92 @@ export const DocumentComparison: React.FC = () => {
         {/* 中间/右侧：比对文档上传区域（两栏时在右侧，三栏时在中间） */}
         {!hasResults ? (
           <div className="comparison-right-panel">
+            <div className="comparison-panel-header">
+              <h2 className="comparison-panel-title">比对文档</h2>
+            </div>
             <div className="comparison-content">
               <div className="upload-panel">
-                <div className="upload-panel-label">比对文档</div>
-                <div
-                  className={`upload-zone ${isDraggingComparison ? 'dragging' : ''} ${comparisonFiles.length > 0 ? 'has-file' : ''}`}
-                  onDragOver={handleComparisonDragOver}
-                  onDragLeave={handleComparisonDragLeave}
-                  onDrop={handleComparisonDrop}
-                  onClick={handleComparisonClick}
-                >
+                <input
+                  ref={comparisonInputRef}
+                  type="file"
+                  accept=".docx,.doc,.pdf,.txt"
+                  multiple
+                  onChange={handleComparisonInputChange}
+                  style={{ display: 'none' }}
+                />
+                {comparisonFiles.length > 0 ? (
+                  <div className="upload-files-list">
+                    {comparisonFiles.map((file, index) => (
+                      <div key={file.id} className="upload-file-item">
+                        <div className="file-number">{index + 1}</div>
+                        {getFileIcon(file.name)}
+                        <div className="file-info">
+                          <div className="file-name">{file.name}</div>
+                          <div className="file-size">{formatFileSize(file.size)}</div>
+                        </div>
+                        <button
+                          className="remove-file-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveComparisonFile(file.id);
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <div
+                      className="upload-zone-item add-more-zone"
+                      onClick={handleComparisonClick}
+                    >
+                      <svg className="add-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      <span>继续添加文件</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className={`upload-zone-item ${isDraggingComparison ? 'dragging' : ''}`}
+                    onDragOver={handleComparisonDragOver}
+                    onDragLeave={handleComparisonDragLeave}
+                    onDrop={handleComparisonDrop}
+                    onClick={handleComparisonClick}
+                  >
+                    <svg className="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M17 8L12 3L7 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M12 3V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                    <div className="upload-text">点击或拖拽上传比对文档</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* 中间：比对文档上传区域（三栏时） */}
+            <div className="comparison-middle-panel">
+              <div className="comparison-panel-header">
+                <h2 className="comparison-panel-title">比对文档</h2>
+              </div>
+              <div className="comparison-content">
+                <div className="upload-panel">
                   <input
                     ref={comparisonInputRef}
                     type="file"
-                    accept=".docx,.doc,.pdf,.txt"
+                    accept=".docx,.doc,.pdf,.ofd"
                     multiple
                     onChange={handleComparisonInputChange}
                     style={{ display: 'none' }}
                   />
                   {comparisonFiles.length > 0 ? (
-                    <div className="comparison-files-list">
-                      {comparisonFiles.map(file => (
-                        <div key={file.id} className="comparison-file-item">
-                          <svg className="file-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
+                    <div className="upload-files-list">
+                      {comparisonFiles.map((file, index) => (
+                        <div key={file.id} className="upload-file-item">
+                          <div className="file-number">{index + 1}</div>
+                          {getFileIcon(file.name)}
                           <div className="file-info">
                             <div className="file-name">{file.name}</div>
                             <div className="file-size">{formatFileSize(file.size)}</div>
@@ -274,7 +409,10 @@ export const DocumentComparison: React.FC = () => {
                           </button>
                         </div>
                       ))}
-                      <div className="add-more-files">
+                      <div
+                        className="upload-zone-item add-more-zone"
+                        onClick={handleComparisonClick}
+                      >
                         <svg className="add-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
@@ -282,82 +420,21 @@ export const DocumentComparison: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <>
+                    <div
+                      className={`upload-zone-item ${isDraggingComparison ? 'dragging' : ''}`}
+                      onDragOver={handleComparisonDragOver}
+                      onDragLeave={handleComparisonDragLeave}
+                      onDrop={handleComparisonDrop}
+                      onClick={handleComparisonClick}
+                    >
                       <svg className="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M7 10L12 15L17 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M12 15V3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 8L12 3L7 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M12 3V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                       <div className="upload-text">点击或拖拽上传比对文档</div>
-                    </>
+                    </div>
                   )}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* 中间：比对文档上传区域（三栏时） */}
-            <div className="comparison-middle-panel">
-              <div className="comparison-content">
-                <div className="upload-panel">
-                  <div className="upload-panel-label">比对文档</div>
-                  <div
-                    className={`upload-zone ${isDraggingComparison ? 'dragging' : ''} ${comparisonFiles.length > 0 ? 'has-file' : ''}`}
-                    onDragOver={handleComparisonDragOver}
-                    onDragLeave={handleComparisonDragLeave}
-                    onDrop={handleComparisonDrop}
-                    onClick={handleComparisonClick}
-                  >
-                    <input
-                      ref={comparisonInputRef}
-                      type="file"
-                      accept=".docx,.doc,.pdf,.txt"
-                      multiple
-                      onChange={handleComparisonInputChange}
-                      style={{ display: 'none' }}
-                    />
-                    {comparisonFiles.length > 0 ? (
-                      <div className="comparison-files-list">
-                        {comparisonFiles.map(file => (
-                          <div key={file.id} className="comparison-file-item">
-                            <svg className="file-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                              <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <div className="file-info">
-                              <div className="file-name">{file.name}</div>
-                              <div className="file-size">{formatFileSize(file.size)}</div>
-                            </div>
-                            <button
-                              className="remove-file-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRemoveComparisonFile(file.id);
-                              }}
-                            >
-                              ×
-                            </button>
-                          </div>
-                        ))}
-                        <div className="add-more-files">
-                          <svg className="add-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                          <span>继续添加文件</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <svg className="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M7 10L12 15L17 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M12 15V3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                        <div className="upload-text">点击或拖拽上传比对文档</div>
-                      </>
-                    )}
-                  </div>
                 </div>
               </div>
             </div>
@@ -367,6 +444,38 @@ export const DocumentComparison: React.FC = () => {
               <div className="comparison-results">
                 <div className="results-header">
                   <h2 className="results-title">对比结果</h2>
+                  <div 
+                    className="results-header-info"
+                    ref={infoIconRef}
+                    onMouseEnter={() => {
+                      if (infoIconRef.current) {
+                        const rect = infoIconRef.current.getBoundingClientRect();
+                        setTooltipPosition({
+                          top: rect.top - 8,
+                          left: rect.left + rect.width / 2
+                        });
+                        setShowTooltip(true);
+                      }
+                    }}
+                    onMouseLeave={() => setShowTooltip(false)}
+                  >
+                    <svg className="info-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
+                      <path d="M12 16V12M12 8H12.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                    </svg>
+                    {showTooltip && (
+                      <div 
+                        className="info-tooltip"
+                        ref={tooltipRef}
+                        style={{
+                          top: `${tooltipPosition.top}px`,
+                          left: `${tooltipPosition.left}px`
+                        }}
+                      >
+                        点击卡片查看该对比记录具体差异
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="results-content">
                   <div className="results-list">
@@ -401,11 +510,8 @@ export const DocumentComparison: React.FC = () => {
                                 sessionStorage.setItem('comparisonFileContent', comparisonBase64);
                                 
                                 // 在新标签页中打开详情页面
-                                const currentUrl = new URL(window.location.href);
-                                // 确保路径包含 base 路径 /OA/
-                                const basePath = '/OA';
-                                currentUrl.pathname = basePath + '/comparison/detail';
-                                window.open(currentUrl.toString(), '_blank');
+                                const currentUrl = window.location.href.split('#')[0];
+                                window.open(currentUrl + '#/comparison/detail', '_blank');
                               } catch (error) {
                                 console.error('文件处理失败:', error);
                                 alert('文件处理失败，请重试');
@@ -413,6 +519,7 @@ export const DocumentComparison: React.FC = () => {
                             }
                           }}
                         >
+                          <div className="result-number">{index + 1}</div>
                           <div className="result-file-name">{result.fileName}</div>
                           <div className="result-difference-rate">
                             <span className="rate-label">差异率:</span>
@@ -456,7 +563,17 @@ export const DocumentComparison: React.FC = () => {
               onClick={handleStartComparison}
               disabled={!originalFile || comparisonFiles.length === 0 || isComparing}
             >
-              {isComparing ? '对比中...' : '开始对比差异'}
+              {isComparing ? (
+                <>
+                  <svg className="comparing-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="31.416" strokeDashoffset="31.416" opacity="0.3"/>
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="31.416" strokeDashoffset="23.562" transform="rotate(-90 12 12)"/>
+                  </svg>
+                  <span>对比中...</span>
+                </>
+              ) : (
+                '开始对比差异'
+              )}
             </button>
           </div>
         </div>
