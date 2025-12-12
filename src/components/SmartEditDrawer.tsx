@@ -344,7 +344,7 @@ export const SmartEditDrawer: React.FC<SmartEditDrawerProps> = ({
     }
   };
 
-  // 全文替换
+  // 替换
   const handleReplaceAll = () => {
     handleInsert('replace');
   };
@@ -1144,10 +1144,10 @@ export const SmartEditDrawer: React.FC<SmartEditDrawerProps> = ({
                   )}
                   {(status === 'completed' || status === 'stopped') && generatedContent && (
                     <>
-                      {/* 续写模式不显示全文替换按钮 */}
+                      {/* 续写模式不显示替换按钮 */}
                       {activeMode !== 'continue' && (
                         <button className="footer-button replace-button" onClick={handleReplaceAll}>
-                          全文替换
+                          {activeMode === 'draft' ? '全文替换' : '替换'}
                         </button>
                       )}
                       <button className="footer-button insert-button" onClick={handleInsertRight}>

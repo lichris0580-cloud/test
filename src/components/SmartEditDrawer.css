@@ -474,35 +474,39 @@
   }
 }
 
-.preview-generating-header .stop-button,
-.stop-button {
-  padding: 6px 16px !important;
+.smart-edit-drawer .preview-generating-header .stop-button,
+.smart-edit-drawer .stop-button {
+  padding: 10px 24px !important;
   background: #fff !important;
   border: 1px solid #d9d9d9 !important;
   border-radius: 4px !important;
   cursor: pointer;
-  font-size: 13px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  height: 40px !important;
+  min-width: 100px !important;
   color: #333 !important;
   transition: all 0.2s;
-  font-weight: 500 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  min-width: auto !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  position: static !important;
+  right: auto !important;
+  bottom: auto !important;
   width: auto !important;
-  height: auto !important;
-  box-shadow: none !important;
-  transform: none !important;
-  gap: 0 !important;
 }
 
-.preview-generating-header .stop-button:hover,
-.stop-button:hover {
+.smart-edit-drawer .preview-generating-header .stop-button:hover,
+.smart-edit-drawer .stop-button:hover {
   background: #f5f5f5 !important;
   border-color: #999 !important;
   color: #0069AC !important;
-  transform: none !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
 }
 
 .preview-content {
@@ -779,12 +783,23 @@
 }
 
 .footer-button {
-  padding: 8px 24px;
+  padding: 10px 24px;
   border-radius: 4px;
   font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  height: 40px;
+  min-width: 100px;
   cursor: pointer;
   transition: all 0.2s;
   border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  text-align: center;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
 .cancel-button {
@@ -796,13 +811,13 @@
 .cancel-button:hover {
   background: #f5f5f5;
   border-color: #999;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .generate-button,
 .insert-button,
 .replace-button,
-.regenerate-button,
-.drawer-footer .back-button {
+.regenerate-button {
   background: #0069AC;
   color: white;
   border-color: #0069AC;
@@ -811,16 +826,24 @@
 .generate-button:hover,
 .insert-button:hover,
 .replace-button:hover,
-.regenerate-button:hover,
-.drawer-footer .back-button:hover {
+.regenerate-button:hover {
   background: #005a9a;
   border-color: #005a9a;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .drawer-footer .back-button {
+  background: #999999;
+  color: white;
+  border-color: #999999;
   position: static;
   top: auto;
   left: auto;
-  box-shadow: none;
+}
+
+.drawer-footer .back-button:hover {
+  background: #808080;
+  border-color: #808080;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
