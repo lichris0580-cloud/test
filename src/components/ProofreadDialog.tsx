@@ -25,6 +25,10 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
   const [filteredErrors, setFilteredErrors] = useState<ProofreadError[]>(errors);
   // 存储每个错误项编辑后的建议文本
   const [editedSuggestions, setEditedSuggestions] = useState<Record<string, string>>({});
+  // 当前正在编辑的错误项
+  const [editingErrorId, setEditingErrorId] = useState<string | null>(null);
+  // 编辑中的草稿（未点击“完成”不会生效）
+  const [draftSuggestions, setDraftSuggestions] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (filterType === 'all') {
@@ -47,6 +51,14 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors]);
+
+  // 对话框关闭时，退出编辑态并清理草稿
+  useEffect(() => {
+    if (!isOpen) {
+      setEditingErrorId(null);
+      setDraftSuggestions({});
+    }
+  }, [isOpen]);
 
   const handleToggleError = (errorId: string) => {
     const newSelected = new Set(selectedErrors);
@@ -83,7 +95,7 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
   };
 
   const handleSuggestionChange = (errorId: string, newSuggestion: string, event: React.ChangeEvent<HTMLInputElement>) => {
-    setEditedSuggestions(prev => ({
+    setDraftSuggestions(prev => ({
       ...prev,
       [errorId]: newSuggestion
     }));
@@ -92,6 +104,43 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
     const input = event.target;
     const width = measureTextWidth(newSuggestion, input);
     input.style.width = `${width}px`;
+  };
+
+  const startEdit = (error: ProofreadError) => {
+    setEditingErrorId(error.id);
+    setDraftSuggestions(prev => ({
+      ...prev,
+      [error.id]: (editedSuggestions[error.id] ?? error.suggestedText) ?? ''
+    }));
+  };
+
+  const commitEdit = (error: ProofreadError) => {
+    const value = (draftSuggestions[error.id] ?? '').trim();
+    const committed = value.length === 0 ? (error.suggestedText ?? '') : value;
+    setEditedSuggestions(prev => ({ ...prev, [error.id]: committed }));
+    setEditingErrorId(null);
+    setDraftSuggestions(prev => {
+      const next = { ...prev };
+      delete next[error.id];
+      return next;
+    });
+  };
+
+  const cancelEdit = (errorId: string) => {
+    setEditingErrorId(null);
+    setDraftSuggestions(prev => {
+      const next = { ...prev };
+      delete next[errorId];
+      return next;
+    });
+  };
+
+  const getReplacementForError = (error: ProofreadError) => {
+    if (editingErrorId === error.id) {
+      const draft = (draftSuggestions[error.id] ?? '').trim();
+      return draft.length > 0 ? draft : (editedSuggestions[error.id] ?? error.suggestedText);
+    }
+    return editedSuggestions[error.id] ?? error.suggestedText;
   };
 
   // 清理测量元素
@@ -104,7 +153,8 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
   }, []);
 
   const handleReplace = (errorId: string) => {
-    const customReplacement = editedSuggestions[errorId];
+    const error = errors.find(e => e.id === errorId);
+    const customReplacement = error ? getReplacementForError(error) : editedSuggestions[errorId];
     const newContent = replaceError(content, errorId, errors, customReplacement);
     onContentChange(newContent);
     onErrorRemove(errorId);
@@ -114,6 +164,14 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
       delete newState[errorId];
       return newState;
     });
+    setDraftSuggestions(prev => {
+      const next = { ...prev };
+      delete next[errorId];
+      return next;
+    });
+    if (editingErrorId === errorId) {
+      setEditingErrorId(null);
+    }
   };
 
   const handleReplaceAll = () => {
@@ -128,7 +186,7 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
       .sort((a, b) => b.position - a.position);
 
     sortedErrors.forEach(error => {
-      const customReplacement = editedSuggestions[error.id] || error.suggestedText;
+      const customReplacement = getReplacementForError(error);
       const before = result.substring(0, error.position);
       const after = result.substring(error.position + error.length);
       result = before + customReplacement + after;
@@ -143,8 +201,14 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
         delete newState[id];
         return newState;
       });
+      setDraftSuggestions(prev => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
     });
     setSelectedErrors(new Set());
+    setEditingErrorId(null);
   };
 
   const handleBatchRemove = () => {
@@ -211,22 +275,87 @@ export const ProofreadDialog: React.FC<ProofreadDialogProps> = ({
                       <span className="proofread-error-suggestion-text">
                         {error.originalText}建议替换为
                       </span>
-                      <input
-                        type="text"
-                        className="proofread-error-suggestion-input"
-                        value={editedSuggestions[error.id] ?? error.suggestedText}
-                        onChange={(e) => handleSuggestionChange(error.id, e.target.value, e)}
-                        onClick={(e) => e.stopPropagation()}
-                        maxLength={50}
-                        ref={(input) => {
-                          if (input) {
-                            // 初始化时设置宽度
-                            const text = (editedSuggestions[error.id] ?? error.suggestedText) || ' ';
-                            const width = measureTextWidth(text, input);
-                            input.style.width = `${width}px`;
-                          }
-                        }}
-                      />
+                      {editingErrorId === error.id ? (
+                        <span className="proofread-suggestion-editing">
+                          <input
+                            type="text"
+                            className="proofread-error-suggestion-input"
+                            value={draftSuggestions[error.id] ?? ''}
+                            onChange={(e) => handleSuggestionChange(error.id, e.target.value, e)}
+                            onClick={(e) => e.stopPropagation()}
+                            maxLength={50}
+                            autoFocus
+                            ref={(input) => {
+                              if (input) {
+                                const text = (draftSuggestions[error.id] ?? '') || ' ';
+                                const width = measureTextWidth(text, input);
+                                input.style.width = `${width}px`;
+                              }
+                            }}
+                          />
+                          <button
+                            className="proofread-suggestion-icon-button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              commitEdit(error);
+                            }}
+                            title="完成"
+                            type="button"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M16.667 5L7.5 14.167 3.333 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                          </button>
+                          <button
+                            className="proofread-suggestion-icon-button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              cancelEdit(error.id);
+                            }}
+                            title="取消"
+                            type="button"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                          </button>
+                        </span>
+                      ) : (
+                        <span
+                          className="proofread-suggestion-display"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startEdit(error);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              startEdit(error);
+                            }
+                          }}
+                          title="点击编辑"
+                        >
+                          <span className="proofread-suggestion-blue">
+                            {editedSuggestions[error.id] ?? error.suggestedText}
+                          </span>
+                          <button
+                            className="proofread-suggestion-icon-button proofread-suggestion-edit-button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startEdit(error);
+                            }}
+                            title="编辑"
+                            type="button"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M12 20h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                          </button>
+                        </span>
+                      )}
                     </div>
                     <div className="proofread-error-row">
                       <span className="proofread-error-label">错误原因：</span>
