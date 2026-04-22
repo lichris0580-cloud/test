@@ -19,6 +19,11 @@ interface FileInfoGroupProps {
   onLanguageDetected?: (message: string) => void;
   onLanguageDetecting?: () => void;
   isReceivePage?: boolean;
+  enableTranslation?: boolean;
+  onRecognitionStepChange?: (step: 'upload' | 'parse' | 'analyze' | 'complete' | 'timeout' | 'error') => void;
+  recognitionAbortSignal?: AbortSignal;
+  onRecognitionError?: (error: Error | 'timeout') => void;
+  smartFillEnabled?: boolean;
 }
 
 export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({ 
@@ -34,9 +39,14 @@ export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({
   onBodyFilesChange,
   onAttachmentFilesChange,
   onReferenceFilesChange,
-  onLanguageDetected,
-  onLanguageDetecting,
-  isReceivePage = false
+    onLanguageDetected,
+    onLanguageDetecting,
+    isReceivePage = false,
+    enableTranslation = true,
+    onRecognitionStepChange,
+    recognitionAbortSignal,
+    onRecognitionError,
+    smartFillEnabled = true
 }) => {
   const [activeTab, setActiveTab] = useState<'body' | 'attachment' | 'reference'>('body');
   const [showFileSelectDialog, setShowFileSelectDialog] = useState(false);
@@ -91,6 +101,9 @@ export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({
   const fieldsRef = useRef(fields);
   const bodyFilesRef = useRef(bodyFiles);
   const onBodyFilesChangeRef = useRef(onBodyFilesChange);
+  const onRecognitionStepChangeRef = useRef(onRecognitionStepChange);
+  const recognitionAbortSignalRef = useRef(recognitionAbortSignal);
+  const onRecognitionErrorRef = useRef(onRecognitionError);
   
   // 保持回调函数和字段引用最新
   useEffect(() => {
@@ -99,7 +112,10 @@ export const FileInfoGroup: React.FC<FileInfoGroupProps> = React.memo(({
     fieldsRef.current = fields;
     bodyFilesRef.current = bodyFiles;
     onBodyFilesChangeRef.current = onBodyFilesChange;
-  }, [onFileRecognized, onFileRecognitionStart, fields, bodyFiles, onBodyFilesChange]);
+    onRecognitionStepChangeRef.current = onRecognitionStepChange;
+    recognitionAbortSignalRef.current = recognitionAbortSignal;
+    onRecognitionErrorRef.current = onRecognitionError;
+  }, [onFileRecognized, onFileRecognitionStart, fields, bodyFiles, onBodyFilesChange, onRecognitionStepChange, recognitionAbortSignal, onRecognitionError]);
   
   // 只在初始化时更新 bodyFilesRef，之后完全手动维护
   // 这样可以避免在异步操作中添加翻译文件时，ref 被 prop 覆盖
@@ -245,6 +261,13 @@ Please complete the writing and submission of the work summary according to the 
   // 处理多个文件
   const processFiles = async (files: File[], fileType: 'body' | 'attachment' | 'reference', formFile: File) => {
     if (fileType === 'body') {
+      // 解析进度节奏（演示用）：让每个阶段停留更久，避免进度条一闪而过
+      const STEP_DELAY = {
+        upload: 700,
+        parse: 900,
+        analyze: 1200
+      };
+
       // 先一次性添加所有文件到列表
       const uploadedFiles: UploadedFile[] = [];
       for (let i = 0; i < files.length; i++) {
@@ -305,7 +328,7 @@ Please complete the writing and submission of the work summary according to the 
         }
       }
       
-      // 依次处理每个文件的翻译
+      // 依次处理每个文件的翻译（可在收文页关闭）
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const uploadedFile = uploadedFiles[i];
@@ -315,103 +338,110 @@ Please complete the writing and submission of the work summary according to the 
         const isEnglishContent = uploadedFile.name.startsWith('Notice');
         const fileContent = simulateFileContent(`文件${i + 1}`, isEnglishContent);
         
-        // 延迟后开始语言检测
-        await new Promise(resolve => setTimeout(resolve, 500));
-        onLanguageDetecting?.();
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        
-        // 如果是英文，生成翻译件
-        if (isEnglishContent) {
-          const translationDelay = 3000 + Math.random() * 2000;
-          await new Promise(resolve => setTimeout(resolve, translationDelay));
+        if (enableTranslation) {
+          // 延迟后开始语言检测
+          await new Promise(resolve => setTimeout(resolve, 500));
+          onLanguageDetecting?.();
+          await new Promise(resolve => setTimeout(resolve, 1500));
           
-          // 生成中文文件名
-          const fileNameWithoutExt = uploadedFile.name.replace(/\.[^/.]+$/, '');
-          const fileExt = uploadedFile.name.match(/\.[^/.]+$/)?.[0] || '.docx';
-          const chineseFileName = `${fileNameWithoutExt}_CN${fileExt}`;
-          
-          const chineseFile: UploadedFile = {
-            id: `body_${Date.now()}_cn_${i}_${Math.random()}`,
-            name: chineseFileName,
-            size: file.size,
-            type: uploadedFile.type,
-            uploadTime: new Date()
-          };
-          
-          // 添加到文件列表（在原文件之后）
-          // 直接使用 ref 中保存的最新文件列表，确保能找到原文件
-          if (onBodyFilesChangeRef.current) {
-            // 从 ref 获取最新的文件列表（包含所有原始文件和之前添加的翻译文件）
-            // 如果 ref 为空或长度不够，从 prop 获取并更新 ref
-            let currentFiles = bodyFilesRef.current || [];
-            if (currentFiles.length === 0 || currentFiles.length < bodyFiles.length) {
-              currentFiles = bodyFiles || [];
-              bodyFilesRef.current = currentFiles;
-            }
+          // 如果是英文，生成翻译件
+          if (isEnglishContent) {
+            const translationDelay = 3000 + Math.random() * 2000;
+            await new Promise(resolve => setTimeout(resolve, translationDelay));
             
-            // 查找原文件的位置
-            const originalFileIndex = currentFiles.findIndex(f => f.id === uploadedFile.id);
-            if (originalFileIndex >= 0) {
-              // 在原文件之后插入翻译文件
-              const newFiles = [...currentFiles];
-              newFiles.splice(originalFileIndex + 1, 0, chineseFile);
-              // 更新 ref 和状态
-              bodyFilesRef.current = newFiles;
-              onBodyFilesChangeRef.current(newFiles);
-            } else {
-              // 如果找不到原文件，说明 ref 可能不完整，尝试从 prop 获取
-              const propFiles = bodyFiles || [];
-              const propOriginalFileIndex = propFiles.findIndex(f => f.id === uploadedFile.id);
-              if (propOriginalFileIndex >= 0) {
-                // 合并 ref 和 prop 的文件，确保不丢失任何文件
-                const mergedFiles = [...currentFiles];
-                // 添加 prop 中但 ref 中没有的文件
-                propFiles.forEach(propFile => {
-                  if (!mergedFiles.find(f => f.id === propFile.id)) {
-                    mergedFiles.push(propFile);
-                  }
-                });
-                // 重新排序，确保原文件在正确位置
-                mergedFiles.sort((a, b) => {
-                  const aIndex = propFiles.findIndex(f => f.id === a.id);
-                  const bIndex = propFiles.findIndex(f => f.id === b.id);
-                  return aIndex - bIndex;
-                });
-                // 找到原文件位置并插入翻译文件
-                const finalOriginalIndex = mergedFiles.findIndex(f => f.id === uploadedFile.id);
-                if (finalOriginalIndex >= 0) {
-                  mergedFiles.splice(finalOriginalIndex + 1, 0, chineseFile);
-                } else {
-                  mergedFiles.push(chineseFile);
-                }
-                bodyFilesRef.current = mergedFiles;
-                onBodyFilesChangeRef.current(mergedFiles);
-              } else {
-                // 如果还是找不到，直接追加
-                const newFiles = [...currentFiles, chineseFile];
-                bodyFilesRef.current = newFiles;
-                onBodyFilesChangeRef.current(newFiles);
+            // 生成中文文件名
+            const fileNameWithoutExt = uploadedFile.name.replace(/\.[^/.]+$/, '');
+            const fileExt = uploadedFile.name.match(/\.[^/.]+$/)?.[0] || '.docx';
+            const chineseFileName = `${fileNameWithoutExt}_CN${fileExt}`;
+            
+            const chineseFile: UploadedFile = {
+              id: `body_${Date.now()}_cn_${i}_${Math.random()}`,
+              name: chineseFileName,
+              size: file.size,
+              type: uploadedFile.type,
+              uploadTime: new Date()
+            };
+            
+            // 添加到文件列表（在原文件之后）
+            // 直接使用 ref 中保存的最新文件列表，确保能找到原文件
+            if (onBodyFilesChangeRef.current) {
+              // 从 ref 获取最新的文件列表（包含所有原始文件和之前添加的翻译文件）
+              // 如果 ref 为空或长度不够，从 prop 获取并更新 ref
+              let currentFiles = bodyFilesRef.current || [];
+              if (currentFiles.length === 0 || currentFiles.length < bodyFiles.length) {
+                currentFiles = bodyFiles || [];
+                bodyFilesRef.current = currentFiles;
               }
-            }
-          } else {
-            // 如果没有外部回调，使用内部状态
-            setInternalBodyFiles(prev => {
-              const currentFiles = [...prev];
+              
+              // 查找原文件的位置
               const originalFileIndex = currentFiles.findIndex(f => f.id === uploadedFile.id);
               if (originalFileIndex >= 0) {
+                // 在原文件之后插入翻译文件
                 const newFiles = [...currentFiles];
                 newFiles.splice(originalFileIndex + 1, 0, chineseFile);
-                return newFiles;
+                // 更新 ref 和状态
+                bodyFilesRef.current = newFiles;
+                onBodyFilesChangeRef.current(newFiles);
+              } else {
+                // 如果找不到原文件，说明 ref 可能不完整，尝试从 prop 获取
+                const propFiles = bodyFiles || [];
+                const propOriginalFileIndex = propFiles.findIndex(f => f.id === uploadedFile.id);
+                if (propOriginalFileIndex >= 0) {
+                  // 合并 ref 和 prop 的文件，确保不丢失任何文件
+                  const mergedFiles = [...currentFiles];
+                  // 添加 prop 中但 ref 中没有的文件
+                  propFiles.forEach(propFile => {
+                    if (!mergedFiles.find(f => f.id === propFile.id)) {
+                      mergedFiles.push(propFile);
+                    }
+                  });
+                  // 重新排序，确保原文件在正确位置
+                  mergedFiles.sort((a, b) => {
+                    const aIndex = propFiles.findIndex(f => f.id === a.id);
+                    const bIndex = propFiles.findIndex(f => f.id === b.id);
+                    return aIndex - bIndex;
+                  });
+                  // 找到原文件位置并插入翻译文件
+                  const finalOriginalIndex = mergedFiles.findIndex(f => f.id === uploadedFile.id);
+                  if (finalOriginalIndex >= 0) {
+                    mergedFiles.splice(finalOriginalIndex + 1, 0, chineseFile);
+                  } else {
+                    mergedFiles.push(chineseFile);
+                  }
+                  bodyFilesRef.current = mergedFiles;
+                  onBodyFilesChangeRef.current(mergedFiles);
+                } else {
+                  // 如果还是找不到，直接追加
+                  const newFiles = [...currentFiles, chineseFile];
+                  bodyFilesRef.current = newFiles;
+                  onBodyFilesChangeRef.current(newFiles);
+                }
               }
-              return [...currentFiles, chineseFile];
-            });
-          }
-          
-          if (onLanguageDetected && i === files.length - 1) {
-            // 只在最后一个文件处理完时显示提示
-            onLanguageDetected('识别到英文正文，已自动生成译文文件');
+            } else {
+              // 如果没有外部回调，使用内部状态
+              setInternalBodyFiles(prev => {
+                const currentFiles = [...prev];
+                const originalFileIndex = currentFiles.findIndex(f => f.id === uploadedFile.id);
+                if (originalFileIndex >= 0) {
+                  const newFiles = [...currentFiles];
+                  newFiles.splice(originalFileIndex + 1, 0, chineseFile);
+                  return newFiles;
+                }
+                return [...currentFiles, chineseFile];
+              });
+            }
+            
+            if (onLanguageDetected && i === files.length - 1) {
+              // 只在最后一个文件处理完时显示提示
+              onLanguageDetected('识别到英文正文，已自动生成译文文件');
+            }
+          } else {
+            if (onLanguageDetected && i === files.length - 1) {
+              onLanguageDetected('');
+            }
           }
         } else {
+          // 禁用翻译时，确保不遗留提示
           if (onLanguageDetected && i === files.length - 1) {
             onLanguageDetected('');
           }
@@ -422,15 +452,88 @@ Please complete the writing and submission of the work summary according to the 
           setTimeout(async () => {
             const currentFields = fieldsRef.current;
             if (currentFields.length > 0 && onFileRecognizedRef.current) {
-              const emptyFields = currentFields.filter(f => !f.value && f.required);
+              // 演示模式：上传任意文件，尽量把“所有空字段”都回填固定内容（不仅限必填字段）
+              const emptyFields = currentFields.filter(f => !f.value);
               
               if (emptyFields.length > 0) {
-                setTimeout(() => {
+                // 保存所有定时器引用，以便在错误时清除
+                const stepTimers: ReturnType<typeof setTimeout>[] = [];
+                let hasError = false;
+                const recognitionStartedAt = Date.now();
+                const MIN_RECOGNITION_DURATION_MS = 5200;
+                
+                // 步骤1: 上传文件
+                onRecognitionStepChangeRef.current?.('upload');
+                
+                const timer1 = setTimeout(() => {
+                  if (hasError || recognitionAbortSignalRef.current?.aborted) {
+                    return;
+                  }
                   onFileRecognitionStartRef.current?.();
-                }, 300);
+                  
+                  // 步骤2: 解析文件
+                  const timer2 = setTimeout(() => {
+                    if (hasError || recognitionAbortSignalRef.current?.aborted) {
+                      return;
+                    }
+                    onRecognitionStepChangeRef.current?.('parse');
+                    
+                    // 步骤3: 大模型分析
+                    const timer3 = setTimeout(() => {
+                      if (hasError || recognitionAbortSignalRef.current?.aborted) {
+                        return;
+                      }
+                      onRecognitionStepChangeRef.current?.('analyze');
+                    }, STEP_DELAY.analyze);
+                    stepTimers.push(timer3);
+                  }, STEP_DELAY.parse);
+                  stepTimers.push(timer2);
+                }, STEP_DELAY.upload);
+                stepTimers.push(timer1);
                 
                 try {
+                  // 检查是否已取消
+                  if (recognitionAbortSignalRef.current?.aborted) {
+                    stepTimers.forEach(timer => clearTimeout(timer));
+                    return;
+                  }
+
+                  // 可关闭智能填写：直接跳过识别流程
+                  if (!smartFillEnabled) {
+                    stepTimers.forEach(timer => clearTimeout(timer));
+                    setPasteDetected?.(false);
+                    setIsProcessing?.(false);
+                    return;
+                  }
+                  
+                  // 设置超时检测
+                  const timeoutId = setTimeout(() => {
+                    if (!recognitionAbortSignalRef.current?.aborted) {
+                      hasError = true;
+                      // 清除所有步骤定时器
+                      stepTimers.forEach(timer => clearTimeout(timer));
+                      onRecognitionErrorRef.current?.('timeout');
+                    }
+                  }, 30000);
+                  
                   const results = await extractFieldInfo(fileContent, emptyFields);
+                  
+                  // 再次检查是否已取消或发生错误
+                  if (recognitionAbortSignalRef.current?.aborted || hasError) {
+                    clearTimeout(timeoutId);
+                    stepTimers.forEach(timer => clearTimeout(timer));
+                    return;
+                  }
+                  
+                  // 清除超时检测
+                  clearTimeout(timeoutId);
+                  
+                  // 再次检查是否已取消或发生错误
+                  if (recognitionAbortSignalRef.current?.aborted || hasError) {
+                    stepTimers.forEach(timer => clearTimeout(timer));
+                    return;
+                  }
+                  
                   const newFillableFields: FillableField[] = results.map(result => {
                     const field = currentFields.find(f => f.id === result.fieldId);
                     return {
@@ -440,11 +543,41 @@ Please complete the writing and submission of the work summary according to the 
                       confidence: result.confidence
                     };
                   });
+                  
+                  // 保证“解析中”UI至少展示一段时间，避免一瞬间完成
+                  const elapsed = Date.now() - recognitionStartedAt;
+                  const remaining = MIN_RECOGNITION_DURATION_MS - elapsed;
+                  if (remaining > 0) {
+                    await new Promise(resolve => setTimeout(resolve, remaining));
+                  }
+
+                  // 清除所有步骤定时器（避免后续再触发步骤切换）
+                  stepTimers.forEach(timer => clearTimeout(timer));
+
+                  // 先设置完成状态，确保UI显示完成（所有节点显示绿色对勾）
+                  onRecognitionStepChangeRef.current?.('complete');
+                  console.log('[FileInfoGroup] 已设置完成状态，等待UI渲染');
+                  
+                  // 等待足够的时间确保UI完全渲染完成状态（所有节点都显示绿色对勾）
+                  // 这样倒计时才能从用户看到完成状态后开始
+                  await new Promise(resolve => setTimeout(resolve, 900));
+                  
+                  console.log('[FileInfoGroup] UI渲染完成，调用 onFileRecognized 开始3秒倒计时');
+                  // 调用识别完成回调（这会处理字段填充和3秒倒计时逻辑）
                   onFileRecognizedRef.current?.(newFillableFields);
+                  console.log('[FileInfoGroup] 已调用 onFileRecognized');
                 } catch (error) {
+                  // 如果是取消操作，不显示错误
+                  if (recognitionAbortSignalRef.current?.aborted || (error as any)?.name === 'AbortError') {
+                    stepTimers.forEach(timer => clearTimeout(timer));
+                    return;
+                  }
+                  // 标记错误并清除所有步骤定时器
+                  hasError = true;
+                  stepTimers.forEach(timer => clearTimeout(timer));
                   console.error('AI识别失败:', error);
+                  onRecognitionErrorRef.current?.(error as Error);
                   setPasteDetected?.(false);
-                } finally {
                   setIsProcessing?.(false);
                 }
               } else {

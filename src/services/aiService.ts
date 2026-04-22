@@ -5,85 +5,105 @@ import { FormField, AIExtractionResult, DraftGenerationConfig, DraftGenerationRe
  * 实际使用时，这里应该调用真实的AI API
  */
 export async function extractFieldInfo(
-  text: string,
+  _text: string,
   emptyFields: FormField[]
 ): Promise<AIExtractionResult[]> {
   // 模拟API调用延迟
-  await new Promise(resolve => setTimeout(resolve, 1500));
+  await new Promise(resolve => setTimeout(resolve, 600));
 
   const results: AIExtractionResult[] = [];
 
-  // 简单的规则匹配示例（实际应该使用AI模型）
-  emptyFields.forEach(field => {
-    let extractedValue: string | null = null;
-    let confidence = 0;
+  // 演示模式：收文/发文两套内容固定，不依赖真实正文内容
+  const template: 'receive' | 'draft' = (() => {
+    const ids = new Set(emptyFields.map(f => f.id));
 
+    // 发文页（TextEditor）特有字段
+    const draftOnlyIds = ['mainRecipient', 'drafter', 'documentCategory', 'primaryType', 'secondaryType'];
+    if (draftOnlyIds.some(id => ids.has(id))) return 'draft';
+
+    // 收文页（ReceiveEditor）特有字段
+    const receiveOnlyIds = ['incomingDocNumber', 'originalDocDate', 'issuingAuthority', 'pageCount', 'receiveSource'];
+    if (receiveOnlyIds.some(id => ids.has(id))) return 'receive';
+
+    // 兜底：优先收文（避免误把收文公共字段当成发文）
+    return 'receive';
+  })();
+
+  const getDemoValue = (field: FormField): string => {
     switch (field.id) {
       case 'title':
-        // 匹配标题：通常在第一行或包含"标题"、"题目"等关键词
-        const titleMatch = text.match(/(?:标题|题目)[：:]\s*(.+)/i) || 
-                          text.match(/^(.{2,50})$/m);
-        if (titleMatch) {
-          extractedValue = titleMatch[1].trim();
-          confidence = 0.8;
-        }
-        break;
-
+        return template === 'draft'
+          ? '关于2026年春节放假安排的通知'
+          : '科技部办公厅关于开展2025年科研诚信和作风学风建设年度报告有关工作的通知';
       case 'author':
-        // 匹配作者：包含"作者"、"撰写人"等
-        const authorMatch = text.match(/(?:作者|撰写人|起草人)[：:]\s*(.+)/i) ||
-                           text.match(/^(.+?)\s*(?:撰写|起草)/i);
-        if (authorMatch) {
-          extractedValue = authorMatch[1].trim();
-          confidence = 0.75;
-        }
-        break;
-
+        return template === 'draft' ? 'XX集团有限公司综合管理部' : '科学技术部办公厅';
       case 'department':
-        // 匹配部门
-        const deptMatch = text.match(/(?:部门|单位|机构)[：:]\s*(.+)/i);
-        if (deptMatch) {
-          extractedValue = deptMatch[1].trim();
-          confidence = 0.7;
-        }
-        break;
-
+        return template === 'draft' ? '综合管理部' : '科学技术部';
       case 'date':
-        // 匹配日期：YYYY-MM-DD, YYYY/MM/DD, 或中文日期格式
-        const dateMatch = text.match(/(\d{4}[-/年]\d{1,2}[-/月]\d{1,2}[日]?)/) ||
-                         text.match(/(?:日期|时间)[：:]\s*(\d{4}[-/年]\d{1,2}[-/月]\d{1,2}[日]?)/i);
-        if (dateMatch) {
-          extractedValue = dateMatch[1].trim();
-          confidence = 0.85;
-        }
-        break;
-
+        return template === 'draft' ? '2026-01-10' : '2025-11-25';
       case 'category':
-        // 匹配分类
-        const categoryMatch = text.match(/(?:分类|类别|类型)[：:]\s*(.+)/i);
-        if (categoryMatch) {
-          extractedValue = categoryMatch[1].trim();
-          confidence = 0.7;
-        }
-        break;
-
+        return template === 'draft' ? '节假日安排' : '科研诚信与作风学风';
       case 'keywords':
-        // 匹配关键词
-        const keywordsMatch = text.match(/(?:关键词|关键字)[：:]\s*(.+)/i);
-        if (keywordsMatch) {
-          extractedValue = keywordsMatch[1].trim();
-          confidence = 0.75;
-        }
-        break;
-    }
+        return template === 'draft'
+          ? '春节, 放假安排, 值班值守, 安全生产'
+          : '科研诚信, 作风学风, 年度报告, 国科管系统';
 
-    if (extractedValue && confidence > 0.6) {
-      results.push({
-        fieldId: field.id,
-        extractedValue,
-        confidence
-      });
+      // 收文页字段（ReceiveEditor）
+      case 'incomingDocNumber':
+        return '国科办督〔2025〕113号';
+      case 'originalDocDate':
+        return '2025-11-25';
+      case 'issuingAuthority':
+        return '科学技术部办公厅';
+      case 'pageCount':
+        return '3';
+      case 'attachmentTitle':
+        return '无';
+      case 'remarks':
+        return template === 'draft'
+          ? '放假安排：2026-01-28放假；2026-02-04起上班；2026-01-25调为工作日。'
+          : '填报周期：2025年1—11月；科研单位截止2025-12-31；有关行政部门截止2026-01-20。';
+
+      // 这些字段在 UI 里多为 select/radio，若空则给一个合法选项
+      case 'documentType':
+        return '普通文件';
+      case 'confidentiality':
+        return '无';
+      case 'disclosureMethod':
+        return '公开';
+      case 'urgencyLevel':
+        return '普通';
+      case 'receiveSource':
+        return '集团外';
+      case 'publishToColumn':
+        return '是';
+      case 'receiveDate':
+        return '2025-11-25';
+
+      // 发文页字段（TextEditor）
+      case 'documentCategory':
+        return '通知';
+      case 'primaryType':
+        return '普通文件';
+      case 'secondaryType':
+        return '公司发文';
+      case 'mainRecipient':
+        return '集团总部各部门、各子公司、直属单位';
+      case 'drafter':
+        return '综合管理部';
+
+      default:
+        return `（演示）${field.label || field.id}`;
     }
+  };
+
+  emptyFields.forEach(field => {
+    const extractedValue = getDemoValue(field);
+    results.push({
+      fieldId: field.id,
+      extractedValue,
+      confidence: 0.99
+    });
   });
 
   return results;
@@ -125,7 +145,36 @@ export async function generateDraft(
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [],
   userInput?: string
 ): Promise<DraftGenerationResult> {
-  // 模拟流式生成过程 - 所有类型都使用相同的内容
+  // 模拟流式生成过程
+  const springFestivalNoticeContent = `关于2026年春节放假安排的通知
+
+集团总部各部门、各子公司、直属单位：
+根据《国务院办公厅关于2026年部分节假日安排的通知》（国办发明电〔2025〕×号）精神，结合集团公司生产经营实际，经研究，现将2026年春节放假安排有关事项通知如下：
+
+一、放假时间安排
+2026年春节放假时间为：2026年1月28日（星期三）至2月3日（星期二）。
+2026年2月4日（星期三）起正常上班。
+为保障工作连续性，2026年1月25日（星期日）调整为工作日，相关岗位照常履职。
+
+二、切实做好节前安全生产和风险排查
+各单位要牢固树立安全发展理念，严格落实安全生产主体责任。放假前须组织开展一次全面的安全隐患排查整治，重点覆盖生产作业现场、办公场所、仓储物流、信息网络及消防设施等关键环节，坚决防范和遏制各类事故发生。对节日期间连续生产的单位，要科学安排轮班，确保安全生产平稳有序。
+
+三、严格执行值班值守和应急响应制度
+节日期间，各单位必须落实领导干部带班和关键岗位24小时值班制度。值班人员须坚守岗位、履职尽责，保持通讯畅通。遇有突发事件或重要紧急情况，须第一时间按程序报告，并迅速启动应急预案，妥善处置，严禁迟报、漏报、瞒报。
+
+四、严明节日纪律，弘扬清风正气
+全体干部职工要严格遵守中央八项规定及其实施细则精神，坚决抵制“四风”问题。严禁违规收送礼品礼金、公款吃喝、公车私用、酒驾醉驾等行为。各级党组织要切实履行全面从严治党主体责任，加强教育提醒，营造廉洁文明、节俭祥和的节日氛围。
+
+五、其他事项
+请各单位于2026年1月20日（星期一）前明确责任人，确保信息畅通。涉及境外项目或特殊工时安排的单位，可根据属地法规和项目实际，在确保合规与安全前提下，制定细化方案并报集团人力资源部和办公室备案。
+
+值此新春佳节来临之际，谨向全体干部职工及家属致以诚挚问候和美好祝福！祝大家新春愉快、阖家幸福、平安健康！
+
+特此通知。
+
+XX集团有限公司综合管理部
+2026年1月10日`;
+
   const defaultContent = `宣传部工作建设年度会议材料
 
 一、会议背景
@@ -170,7 +219,8 @@ export async function generateDraft(
   const sampleContents: Record<string, string> = {
     '决定': defaultContent,
     '会议纪要': defaultContent,
-    '通知': defaultContent,
+    '通知': springFestivalNoticeContent,
+    '请示': defaultContent,
     '报告': defaultContent,
     '公告': defaultContent,
     '意见': defaultContent,
@@ -178,7 +228,17 @@ export async function generateDraft(
     '其他': defaultContent
   };
 
-  const baseContent = sampleContents[config.documentType] || sampleContents['其他'];
+  const documentKind = `${config.documentKind || ''}`.trim();
+  const title = `${config.title || ''}`.trim();
+  const additional = `${config.additionalRequirements || ''}`.trim();
+  const shouldUseSpringFestivalNotice =
+    documentKind.includes('通知') ||
+    /春节|放假/.test(title) ||
+    /春节|放假/.test(additional);
+
+  const baseContent = shouldUseSpringFestivalNotice
+    ? springFestivalNoticeContent
+    : (sampleContents[documentKind] || sampleContents['其他']);
   
   // 根据配置调整内容
   let generatedContent = baseContent;
@@ -188,6 +248,10 @@ export async function generateDraft(
     // 基于对话历史生成新内容
     const lastUserInput = userInput || conversationHistory[conversationHistory.length - 1]?.content || '';
     if (lastUserInput) {
+      // 放假通知演示稿：保持成稿结构稳定，不把对话输入拼到末尾
+      if (shouldUseSpringFestivalNotice) {
+        generatedContent = baseContent;
+      } else
       // 根据用户输入调整内容
       if (lastUserInput.includes('更详细') || lastUserInput.includes('扩展') || lastUserInput.includes('补充')) {
         generatedContent = baseContent + '\n\n' + '（根据您的要求，以下是更详细的内容：）\n\n' + baseContent.split('。').join('。详细说明如下：\n\n');
@@ -201,8 +265,39 @@ export async function generateDraft(
     }
   } else {
     // 首次生成，使用原始配置
-    if (config.additionalRequirements) {
+    // 放假通知演示稿：不把“主要内容/附加要求”追加到末尾，避免污染成稿
+    if (config.additionalRequirements && !shouldUseSpringFestivalNotice) {
       generatedContent += `\n\n${config.additionalRequirements}`;
+    }
+  }
+
+  // 开始生成前延迟（可取消），增强“点击后稍等”的真实感
+  const START_DELAY_MS = 2000;
+  if (START_DELAY_MS > 0) {
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => resolve(), ms);
+        if (signal) {
+          if (signal.aborted) {
+            clearTimeout(t);
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(t);
+            signal.removeEventListener('abort', onAbort);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    try {
+      await sleep(START_DELAY_MS);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') {
+        return { content: '', status: 'stopped' };
+      }
+      throw e;
     }
   }
 
@@ -273,11 +368,7 @@ export async function polishText(
   
   // 如果没有输入文本，生成示例内容
   if (!polishedText) {
-    polishedText = `为深入贯彻落实党的二十大精神，进一步加强和改进新时代宣传思想工作，总结过去一年宣传工作的成效与经验，分析当前面临的新形势新任务，明确下一阶段工作重点，特召开本次宣传部工作建设年度会议。
-
-过去一年，宣传部坚持以党的创新理论武装头脑、指导实践、推动工作，在多个方面取得积极进展：一是理论学习持续深化，通过中心组学习、专题研讨、线上培训等形式，推动党的二十大精神入脑入心；二是舆论引导有力有效，围绕重大主题、重要节点策划系列宣传报道，主流舆论阵地不断巩固；三是文明创建扎实推进，广泛开展群众性精神文明创建活动，社会文明程度稳步提升。
-
-当前，世界百年未有之大变局进入加速演进期，国际力量对比深刻调整，地缘政治冲突频发，全球治理体系面临重构，外部环境的不确定性、不稳定性显著上升。面对新形势新任务，宣传工作必须与时俱进，主动适应媒体格局、舆论生态、传播方式的深刻变化，不断增强工作的针对性、实效性和吸引力、感染力。`;
+    polishedText = `各单位要牢固树立安全发展理念，严格落实安全生产主体责任。放假前要组织开展全面的安全隐患排查整治，重点覆盖生产作业现场、办公场所、仓储物流、信息网络及消防设施等关键环节，做到不留死角、不留盲区，坚决防范和遏制各类事故发生。对节日期间连续生产的单位，要科学编排轮班轮休，严格落实岗位责任和安全操作规程，确保安全生产平稳有序。`;
   } else {
     // 对现有文本进行润色优化
     // 1. 规范化标点符号
@@ -305,6 +396,41 @@ export async function polishText(
     // 3. 如果文本较短，添加优化说明
     if (polishedText.length < 50) {
       polishedText = `（润色优化后的内容：）\n\n${polishedText}\n\n（已对文本进行优化，使表达更加流畅、规范和专业。）`;
+    }
+
+    // 4. 针对“安全隐患排查”这段示例，给一版更规范的公文表述（演示）
+    if (polishedText.includes('安全发展理念') && polishedText.includes('隐患排查')) {
+      polishedText = `各单位要牢固树立安全发展理念，严格落实安全生产主体责任，坚决守住安全底线。放假前要组织开展一次全面的安全隐患排查整治，聚焦生产作业现场、办公场所、仓储物流、信息网络及消防设施等重点领域和关键环节，逐项排查、逐项整改，做到闭环管理。对节日期间连续生产的单位，要科学安排轮班轮休，强化现场安全管理和风险管控，严格执行岗位责任制和操作规程，确保节日期间安全生产平稳有序。`;
+    }
+  }
+
+  // 开始生成前延迟（可取消）
+  const START_DELAY_MS = 2000;
+  if (START_DELAY_MS > 0) {
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => resolve(), ms);
+        if (signal) {
+          if (signal.aborted) {
+            clearTimeout(t);
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(t);
+            signal.removeEventListener('abort', onAbort);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    try {
+      await sleep(START_DELAY_MS);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') {
+        return { content: '', status: 'stopped' };
+      }
+      throw e;
     }
   }
 
@@ -364,32 +490,53 @@ export async function continueText(
 ): Promise<DraftGenerationResult> {
   // 模拟续写处理
   let continuedText = text.trim();
+  const springSafetyBase = `各单位要牢固树立安全发展理念，严格落实安全生产主体责任。放假前须组织开展一次全面的安全隐患排查整治，重点覆盖生产作业现场、办公场所、仓储物流、信息网络及消防设施等关键环节，坚决防范和遏制各类事故发生。对节日期间连续生产的单位，要科学安排轮班，确保安全生产平稳有序。`;
   
   // 如果没有输入文本，生成示例内容
   if (!continuedText) {
-    continuedText = `为深入贯彻落实党的二十大精神，进一步加强和改进新时代宣传思想工作，总结过去一年宣传工作的成效与经验，分析当前面临的新形势新任务，明确下一阶段工作重点，特召开本次宣传部工作建设年度会议。`;
+    continuedText = springSafetyBase;
   }
   
   // 续写内容
   const continuation = `
 
-四、工作保障措施
-为确保各项工作任务落到实处、取得实效，需要从以下几个方面提供有力保障：
+同时，要严格执行节日期间值班值守和应急响应制度，落实领导干部带班和关键岗位24小时值班要求，确保信息畅通、响应迅速。遇有突发事件或重要紧急情况，要第一时间按规定程序报告，并立即启动应急预案，妥善处置，坚决杜绝迟报、漏报、瞒报。
 
-（一）加强组织领导。成立专项工作领导小组，明确责任分工，建立工作台账，定期调度推进，确保各项工作有人抓、有人管、有人负责。
+各单位要加强节前教育提醒，压紧压实安全管理责任，做到任务到岗、责任到人、措施到位。对排查发现的问题隐患，要建立台账、明确整改时限和责任人，节前完成整改销号；对不能立即整改的，要制定临时管控措施并严格落实。
 
-（二）完善工作机制。建立健全工作协调机制、信息共享机制、督查督办机制，形成工作合力，提高工作效率。
-
-（三）强化资源保障。加大资金投入，完善基础设施，配备必要设备，为工作开展提供坚实的物质基础。
-
-（四）加强队伍建设。通过培训、交流、实践等多种方式，不断提升队伍的政治素质、业务能力和工作水平，打造一支政治强、业务精、作风正的高素质队伍。
-
-五、工作要求
-全体同志要进一步提高政治站位，增强"四个意识"、坚定"四个自信"、做到"两个维护"，自觉承担起举旗帜、聚民心、育新人、兴文化、展形象的使命任务。要发扬斗争精神，增强斗争本领，在重大原则问题上立场坚定、旗帜鲜明。要改进工作作风，深入基层、深入群众，了解真实情况，解决实际问题。要创新工作方法，适应新形势新要求，不断提升宣传工作的质量和水平。
-
-让我们以更加饱满的热情、更加务实的作风、更加有力的举措，推动宣传思想工作再上新台阶，为全面建设社会主义现代化国家、实现中华民族伟大复兴的中国梦提供坚强思想保证和强大精神力量。`;
+节日期间连续生产的单位，要进一步强化现场管理，严格动火、高处、有限空间等特殊作业审批和监护，严禁违规操作、冒险作业，确保节日期间安全生产形势持续稳定。`;
 
   const fullText = continuedText + continuation;
+
+  // 开始生成前延迟（可取消）
+  const START_DELAY_MS = 2000;
+  if (START_DELAY_MS > 0) {
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => resolve(), ms);
+        if (signal) {
+          if (signal.aborted) {
+            clearTimeout(t);
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(t);
+            signal.removeEventListener('abort', onAbort);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    try {
+      await sleep(START_DELAY_MS);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') {
+        return { content: '', status: 'stopped' };
+      }
+      throw e;
+    }
+  }
 
   // 模拟流式输出
   const words = fullText.split('');
@@ -447,22 +594,51 @@ export async function expandText(
 ): Promise<DraftGenerationResult> {
   // 模拟扩写处理
   let expandedText = text.trim();
+  const springSafetyBase = `各单位要牢固树立安全发展理念，严格落实安全生产主体责任。放假前须组织开展一次全面的安全隐患排查整治，重点覆盖生产作业现场、办公场所、仓储物流、信息网络及消防设施等关键环节，坚决防范和遏制各类事故发生。对节日期间连续生产的单位，要科学安排轮班，确保安全生产平稳有序。`;
   
   // 如果没有输入文本，生成示例内容
   if (!expandedText) {
-    expandedText = `为深入贯彻落实党的二十大精神，进一步加强和改进新时代宣传思想工作，总结过去一年宣传工作的成效与经验，分析当前面临的新形势新任务，明确下一阶段工作重点，特召开本次宣传部工作建设年度会议。`;
+    expandedText = springSafetyBase;
   }
   
-  // 扩写：在每个段落后添加详细说明
-  const paragraphs = expandedText.split(/\n\n+/);
-  const expandedParagraphs = paragraphs.map(para => {
-    if (!para.trim()) return para;
-    
-    // 为每个段落添加详细说明
-    return `${para.trim()}\n\n（详细说明：${para.trim()}这一工作内容具有重要意义，需要我们从多个维度进行深入理解和把握。首先，要准确把握其核心要义和基本要求，确保工作方向正确；其次，要结合实际制定具体实施方案，确保工作措施可行；再次，要建立健全工作机制，确保工作推进有序；最后，要加强督促检查，确保工作落实到位。通过以上措施，我们能够更好地完成各项工作任务，取得预期的工作成效。）`;
-  });
-  
-  const fullText = expandedParagraphs.join('\n\n');
+  // 扩写：围绕“隐患排查整治”补充更细化的清单化举措（演示）
+  const fullText = `各单位要牢固树立安全发展理念，严格落实安全生产主体责任，坚决守住安全底线。放假前须组织开展一次全面的安全隐患排查整治，做到“全覆盖、零遗漏、可追溯、闭环化”，重点覆盖生产作业现场、办公场所、仓储物流、信息网络及消防设施等关键环节，坚决防范和遏制各类事故发生。
+
+（一）突出重点领域排查。生产作业现场要重点检查设备设施完好性、工艺参数控制、危险源辨识与风险分级管控措施落实情况；办公场所要检查用电用气、疏散通道、安全出口及应急照明等；仓储物流要检查危化品（如有）存储条件、装卸搬运规范、堆码防倾覆措施；信息网络要检查重要系统备份、权限管理与漏洞修复情况；消防设施要逐项核验灭火器材、喷淋系统、报警系统及消防水源的有效性。
+
+（二）强化隐患整改闭环。对排查发现的问题隐患，要逐项建立台账，明确整改措施、责任人和完成时限；能立即整改的要立行立改并验收销号；不能立即整改的要制定临时管控措施，明确值守与巡查频次，确保风险可控。
+
+（三）做好连续生产安排。对节日期间连续生产的单位，要科学安排轮班轮休，严格执行岗位责任制和操作规程，加强现场带班巡查和关键岗位交接班管理；涉及动火、高处、有限空间等特殊作业的，要严格审批、监护到位，严禁违规操作、冒险作业，确保安全生产平稳有序。`;
+
+  // 开始生成前延迟（可取消）
+  const START_DELAY_MS = 2000;
+  if (START_DELAY_MS > 0) {
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => resolve(), ms);
+        if (signal) {
+          if (signal.aborted) {
+            clearTimeout(t);
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(t);
+            signal.removeEventListener('abort', onAbort);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    try {
+      await sleep(START_DELAY_MS);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') {
+        return { content: '', status: 'stopped' };
+      }
+      throw e;
+    }
+  }
 
   // 模拟流式输出
   const words = fullText.split('');
@@ -520,20 +696,45 @@ export async function summarizeText(
 ): Promise<DraftGenerationResult> {
   // 模拟缩写处理
   let summarizedText = text.trim();
+  const springSafetyBase = `各单位要牢固树立安全发展理念，严格落实安全生产主体责任。放假前须组织开展一次全面的安全隐患排查整治，重点覆盖生产作业现场、办公场所、仓储物流、信息网络及消防设施等关键环节，坚决防范和遏制各类事故发生。对节日期间连续生产的单位，要科学安排轮班，确保安全生产平稳有序。`;
   
   // 如果没有输入文本，生成示例内容
   if (!summarizedText) {
-    summarizedText = `为深入贯彻落实党的二十大精神，进一步加强和改进新时代宣传思想工作，总结过去一年宣传工作的成效与经验，分析当前面临的新形势新任务，明确下一阶段工作重点，特召开本次宣传部工作建设年度会议。`;
+    summarizedText = springSafetyBase;
   }
   
-  // 缩写：提取关键信息，精简表达
-  const sentences = summarizedText.split(/[。！？]/);
-  const keySentences = sentences
-    .filter(s => s.trim().length > 10) // 过滤太短的句子
-    .slice(0, Math.ceil(sentences.length * 0.4)) // 保留约40%的关键句子
-    .map(s => s.trim() + '。');
-  
-  const fullText = keySentences.join('\n\n') || summarizedText.substring(0, Math.min(200, summarizedText.length)) + '...';
+  // 缩写：将“隐患排查整治”压缩为要点式表述（演示）
+  const fullText = `各单位要落实安全生产主体责任，节前组织开展全面隐患排查整治，重点覆盖生产现场、办公场所、仓储物流、信息网络和消防设施等关键环节，做到排查整改到位，坚决防范各类事故。连续生产单位要科学安排轮班轮休，加强现场管控，确保节日期间安全生产平稳有序。`;
+
+  // 开始生成前延迟（可取消）
+  const START_DELAY_MS = 2000;
+  if (START_DELAY_MS > 0) {
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => resolve(), ms);
+        if (signal) {
+          if (signal.aborted) {
+            clearTimeout(t);
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(t);
+            signal.removeEventListener('abort', onAbort);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    try {
+      await sleep(START_DELAY_MS);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') {
+        return { content: '', status: 'stopped' };
+      }
+      throw e;
+    }
+  }
 
   // 模拟流式输出
   const words = fullText.split('');

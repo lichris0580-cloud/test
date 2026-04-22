@@ -21,6 +21,11 @@ const navigationItems: NavigationItem[] = [
     path: '/receive',
   },
   {
+    id: 'translate',
+    label: '智能翻译',
+    path: '/translate',
+  },
+  {
     id: 'seal-application',
     label: '用印申请',
     path: '/seal-application',
@@ -29,6 +34,11 @@ const navigationItems: NavigationItem[] = [
     id: 'comparison',
     label: '文件对比',
     path: '/comparison',
+  },
+  {
+    id: 'settings',
+    label: '个人设置',
+    path: '/settings',
   },
 ];
 

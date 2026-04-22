@@ -41,9 +41,9 @@ export const SmartEditDrawer: React.FC<SmartEditDrawerProps> = ({
     }
   }, [isOpen, initialMode]);
   const [config, setConfig] = useState<DraftGenerationConfig>({
-    documentType: '决定',
+    documentType: '红头文件',
     secondaryType: '公司发文',
-    documentKind: '红头文件',
+    documentKind: '通知',
     title: '',
     theme: '',
     style: '正式',
@@ -482,11 +482,18 @@ export const SmartEditDrawer: React.FC<SmartEditDrawerProps> = ({
                             value={config.documentType}
                             onChange={(e) => handleConfigChange('documentType', e.target.value)}
                           >
-                            <option value="决定">决定</option>
-                            <option value="通知">通知</option>
-                            <option value="公告">公告</option>
-                            <option value="意见">意见</option>
-                            <option value="函">函</option>
+                            <option value="红头文件">红头文件</option>
+                            <option value="内部文件">内部文件</option>
+                          </select>
+                        </div>
+                        <div className="config-field">
+                          <label>二级类型</label>
+                          <select
+                            value={config.secondaryType}
+                            onChange={(e) => handleConfigChange('secondaryType', e.target.value)}
+                            disabled
+                          >
+                            <option value="公司发文">公司发文</option>
                           </select>
                         </div>
                         <div className="config-field">
@@ -495,20 +502,14 @@ export const SmartEditDrawer: React.FC<SmartEditDrawerProps> = ({
                             value={config.documentKind}
                             onChange={(e) => handleConfigChange('documentKind', e.target.value)}
                           >
-                            <option value="红头文件">红头文件</option>
-                            <option value="普通文件">普通文件</option>
-                            <option value="其他">其他</option>
-                          </select>
-                        </div>
-                        <div className="config-field">
-                          <label>二级类型</label>
-                          <select
-                            value={config.secondaryType}
-                            onChange={(e) => handleConfigChange('secondaryType', e.target.value)}
-                          >
-                            <option value="公司发文">公司发文</option>
-                            <option value="部门发文">部门发文</option>
-                            <option value="其他">其他</option>
+                            <option value="通知">通知</option>
+                            <option value="请示">请示</option>
+                            <option value="报告">报告</option>
+                            <option value="函">函</option>
+                            <option value="意见">意见</option>
+                            <option value="决定">决定</option>
+                            <option value="公告">公告</option>
+                            <option value="会议纪要">会议纪要</option>
                           </select>
                         </div>
                       </div>

@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { FormPanel } from './components/FormPanel';
 import { EditorPanel } from './components/EditorPanel';
 import { AttachmentCheckDialog } from './components/AttachmentCheckDialog';
@@ -19,13 +20,13 @@ const initialFields: FormField[] = [
   { id: 'level', label: '发文层级', value: '公司', required: true, type: 'radio', options: ['公司', '部门'], group: '发文类型', row: 2, span: 1 },
   { id: 'seal', label: '使用公章', value: '是', required: true, type: 'radio', options: ['是', '否'], group: '发文类型', row: 3, span: 1 },
   { id: 'urgency', label: '紧急程度', value: '普通', required: true, type: 'select', options: ['普通', '紧急', '特急'], group: '发文类型', row: 3, span: 1 },
-  { id: 'primaryType', label: '一级类型', value: '红头文件', required: false, type: 'select', options: ['红头文件', '普通文件', '其他'], group: '发文类型', row: 4, span: 1 },
-  { id: 'secondaryType', label: '二级类型', value: '公司发文', required: false, type: 'select', options: ['公司发文', '部门发文', '其他'], group: '发文类型', row: 4, span: 1 },
-  { id: 'documentCategory', label: '文种', value: '决定', required: false, type: 'select', options: ['通知', '公告', '决定', '意见', '函'], group: '发文类型', row: 5, span: 2 },
+  { id: 'primaryType', label: '一级类型', value: '', required: false, type: 'select', options: ['红头文件', '普通文件', '其他'], group: '发文类型', row: 4, span: 1 },
+  { id: 'secondaryType', label: '二级类型', value: '', required: false, type: 'select', options: ['公司发文', '部门发文', '其他'], group: '发文类型', row: 4, span: 1 },
+  { id: 'documentCategory', label: '文种', value: '', required: false, type: 'select', options: ['通知', '公告', '决定', '意见', '函'], group: '发文类型', row: 5, span: 2 },
   // 基础信息（包含密级信息）
   { id: 'title', label: '标题', value: '', required: true, type: 'text', group: '基础信息', row: 1, span: 2 },
-  { id: 'mainRecipient', label: '主送', value: '宣传部门', required: false, type: 'select', options: ['其他部门', '全体员工'], group: '基础信息', row: 2, span: 1 },
-  { id: 'drafter', label: '拟稿人', value: '拟稿人XXX', required: true, type: 'text', group: '基础信息', row: 2, span: 1 },
+  { id: 'mainRecipient', label: '主送', value: '', required: false, type: 'text', group: '基础信息', row: 2, span: 1 },
+  { id: 'drafter', label: '拟稿人', value: '', required: true, type: 'text', group: '基础信息', row: 2, span: 1 },
   { id: 'confidentiality', label: '密级', value: '无', required: true, type: 'select', options: ['无', '秘密', '机密', '核心机密', '绝密'], group: '基础信息', row: 3, span: 1 },
   { id: 'disclosureMethod', label: '信息公开方式', value: '公开', required: false, type: 'select', options: ['公开', '内部', '保密'], group: '基础信息', row: 3, span: 1 },
   { id: 'confidentialItems', label: '主密项清单', value: '', required: false, type: 'text', group: '基础信息', row: 4, span: 2 },
@@ -37,6 +38,7 @@ const initialFields: FormField[] = [
 
 export const TextEditor: React.FC = () => {
   const [fields, setFields] = useState<FormField[]>(initialFields);
+  // 发文页面：正文由用户自行输入/粘贴
   const [editorContent, setEditorContent] = useState<string>('');
   const [fillableFields, setFillableFields] = useState<FillableField[]>([]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -230,12 +232,17 @@ export const TextEditor: React.FC = () => {
       // 先设置fillableFields用于显示提示
       setFillableFields(fillableFields);
       
-      // 然后自动填充所有识别到的字段
-      fillableFields.forEach(fillable => {
-        setFields(prev => prev.map(f => 
-          f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
-        ));
-      });
+      // 然后逐条回填（放慢节奏，便于展示“解析中”的 UI）
+      const FILL_DELAY_MS = 380;
+      for (const fillable of fillableFields) {
+        flushSync(() => {
+          setFields(prev => prev.map(f =>
+            f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
+          ));
+        });
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise(resolve => setTimeout(resolve, FILL_DELAY_MS));
+      }
       
       // 3秒后清空fillableFields并隐藏提示
       setTimeout(() => {
@@ -263,7 +270,7 @@ export const TextEditor: React.FC = () => {
   // 处理粘贴事件
   const handlePaste = useCallback(async (pastedText: string) => {
     // 检查哪些字段是空的
-    const emptyFields = fields.filter(f => !f.value && f.required);
+    const emptyFields = fields.filter(f => !f.value);
     
     // 开始格式分析
     setIsAnalyzingFormat(true);
@@ -290,12 +297,17 @@ export const TextEditor: React.FC = () => {
         if (newFillableFields.length > 0) {
           // 先设置fillableFields用于显示提示
           setFillableFields(newFillableFields);
-          // 然后自动填充所有识别到的字段
-          newFillableFields.forEach(fillable => {
-            setFields(prev => prev.map(f => 
-              f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
-            ));
-          });
+          // 然后逐条回填（放慢节奏，便于展示“解析中”的 UI）
+          const FILL_DELAY_MS = 320;
+          for (const fillable of newFillableFields) {
+            flushSync(() => {
+              setFields(prev => prev.map(f =>
+                f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
+              ));
+            });
+            // eslint-disable-next-line no-await-in-loop
+            await new Promise(resolve => setTimeout(resolve, FILL_DELAY_MS));
+          }
           // 3秒后清空fillableFields并隐藏提示
           setTimeout(() => {
             setFillableFields([]);

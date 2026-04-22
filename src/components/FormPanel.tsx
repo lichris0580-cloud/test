@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FormField, FillableField, UploadedFile } from '../types';
 import { FileInfoGroup } from './FileInfoGroup';
 import { RecognitionToast } from './RecognitionToast';
+import { FormRecognitionProgress, RecognitionStep } from './FormRecognitionProgress';
 import './FormPanel.css';
+import configurationIcon from '../assets/configuration.png';
 
 interface FormPanelProps {
   fields: FormField[];
@@ -28,6 +30,18 @@ interface FormPanelProps {
   onSubmit?: () => void;
   isCheckingAttachments?: boolean;
   isReceivePage?: boolean;
+  enableTranslation?: boolean;
+  recognitionStep?: RecognitionStep | null;
+  onRecognitionStepChange?: (step: RecognitionStep) => void;
+  onRecognitionCancel?: () => void;
+  recognitionAbortSignal?: AbortSignal;
+  onRecognitionError?: (error: Error | 'timeout') => void;
+  isRecognitionFadingOut?: boolean;
+  lastActiveStep?: RecognitionStep | null;
+  smartFillEnabled?: boolean;
+  smartFillMode?: 'quality' | 'speed';
+  onSmartFillEnabledChange?: (enabled: boolean) => void;
+  onSmartFillModeChange?: (mode: 'quality' | 'speed') => void;
 }
 
 export const FormPanel: React.FC<FormPanelProps> = ({
@@ -50,8 +64,20 @@ export const FormPanel: React.FC<FormPanelProps> = ({
   onLanguageDetected,
   onLanguageDetecting,
   isReceivePage = false,
+  enableTranslation = true,
   isDetectingLanguage = false,
-  languageMessage = null
+  languageMessage = null,
+  recognitionStep = null,
+  onRecognitionStepChange,
+  onRecognitionCancel,
+  recognitionAbortSignal,
+  onRecognitionError,
+  isRecognitionFadingOut = false,
+  lastActiveStep = null,
+  smartFillEnabled = true,
+  smartFillMode = 'quality',
+  onSmartFillEnabledChange,
+  onSmartFillModeChange
 }) => {
 
   const renderField = (field: FormField) => {
@@ -243,6 +269,9 @@ export const FormPanel: React.FC<FormPanelProps> = ({
     onReferenceFilesChange?: (files: UploadedFile[]) => void;
     onLanguageDetected?: (message: string) => void;
     onLanguageDetecting?: () => void;
+    onRecognitionStepChange?: (step: 'upload' | 'parse' | 'analyze' | 'complete' | 'timeout' | 'error') => void;
+    recognitionAbortSignal?: AbortSignal;
+    onRecognitionError?: (error: Error | 'timeout') => void;
   }> = React.memo(({ 
     onFieldChange, 
     fields: _fields, 
@@ -258,13 +287,106 @@ export const FormPanel: React.FC<FormPanelProps> = ({
     onAttachmentFilesChange,
     onReferenceFilesChange,
     onLanguageDetected,
-    onLanguageDetecting
+    onLanguageDetecting,
+    onRecognitionStepChange,
+    recognitionAbortSignal,
+    onRecognitionError
   }) => {
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const [showAiConfig, setShowAiConfig] = useState(false);
+    const popRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      const onDocClick = (e: MouseEvent) => {
+        if (popRef.current && !popRef.current.contains(e.target as Node)) {
+          setShowAiConfig(false);
+        }
+      };
+      if (showAiConfig) {
+        document.addEventListener('mousedown', onDocClick);
+        return () => document.removeEventListener('mousedown', onDocClick);
+      }
+    }, [showAiConfig]);
     
     return (
       <div className="form-group file-info-wrapper">
         <div className="group-header">
+          {isReceivePage && (
+            <div className="ai-config-area ai-config-area-left" ref={popRef}>
+              <button
+                type="button"
+                className="ai-config-button"
+                title="AI配置"
+                onClick={() => setShowAiConfig(v => !v)}
+              >
+                <img className="ai-config-icon" src={configurationIcon} alt="" />
+              </button>
+              {showAiConfig && (
+                <div className="ai-config-popover">
+                  <div className="ai-config-title">智能填写</div>
+                  <div className="ai-config-options">
+                    <label className="ai-config-radio">
+                      <input
+                        type="radio"
+                        name="receive-smartfill"
+                        checked={smartFillEnabled && smartFillMode === 'quality'}
+                        onChange={() => {
+                          onSmartFillEnabledChange?.(true);
+                          onSmartFillModeChange?.('quality');
+                        }}
+                      />
+                      <span className="ai-config-radio-main">效果优先</span>
+                      <span
+                        className="ai-config-help"
+                        role="img"
+                        aria-label="说明"
+                        data-tip="采用 qwen 多模态模型，对上传文件的所有页面做扫描解析，识别更全面但耗时略长。"
+                      >
+                        ?
+                      </span>
+                    </label>
+                    <label className="ai-config-radio">
+                      <input
+                        type="radio"
+                        name="receive-smartfill"
+                        checked={smartFillEnabled && smartFillMode === 'speed'}
+                        onChange={() => {
+                          onSmartFillEnabledChange?.(true);
+                          onSmartFillModeChange?.('speed');
+                        }}
+                      />
+                      <span className="ai-config-radio-main">速度优先</span>
+                      <span
+                        className="ai-config-help"
+                        role="img"
+                        aria-label="说明"
+                        data-tip="同样采用 qwen 多模态模型，但仅解析部分关键页面（首页 + 盖章页 + 盖章前一页），PDF 页数 > 10 时速度提升更明显。"
+                      >
+                        ?
+                      </span>
+                    </label>
+                    <label className="ai-config-radio">
+                      <input
+                        type="radio"
+                        name="receive-smartfill"
+                        checked={!smartFillEnabled}
+                        onChange={() => onSmartFillEnabledChange?.(false)}
+                      />
+                      <span className="ai-config-radio-main">关闭智能填写</span>
+                      <span
+                        className="ai-config-help"
+                        role="img"
+                        aria-label="说明"
+                        data-tip="不触发收文表单智能填写（粘贴/上传后不自动识别、不自动回填）。"
+                      >
+                        ?
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           <span className="group-icon">●</span>
           <h3 className="group-title">文件信息</h3>
           <div className="group-header-actions">
@@ -295,6 +417,11 @@ export const FormPanel: React.FC<FormPanelProps> = ({
             onLanguageDetected={onLanguageDetected}
             onLanguageDetecting={onLanguageDetecting}
             isReceivePage={isReceivePage}
+            enableTranslation={enableTranslation}
+            smartFillEnabled={smartFillEnabled}
+            onRecognitionStepChange={onRecognitionStepChange}
+            recognitionAbortSignal={recognitionAbortSignal}
+            onRecognitionError={onRecognitionError}
           />
         )}
       </div>
@@ -319,6 +446,14 @@ export const FormPanel: React.FC<FormPanelProps> = ({
         fillableFieldsCount={fillableFields.length}
         isDetectingLanguage={isDetectingLanguage}
         languageMessage={languageMessage}
+      />
+      <FormRecognitionProgress
+        currentStep={recognitionStep}
+        isVisible={recognitionStep !== null}
+        onCancel={onRecognitionCancel}
+        canCancel={recognitionStep !== 'complete'}
+        isFadingOut={isRecognitionFadingOut}
+        lastActiveStep={lastActiveStep}
       />
       <div className="form-panel">
         <div className="form-header">
@@ -358,7 +493,10 @@ export const FormPanel: React.FC<FormPanelProps> = ({
           onReferenceFilesChange={onReferenceFilesChange}
           onLanguageDetected={onLanguageDetected}
           onLanguageDetecting={onLanguageDetecting}
-        />
+            onRecognitionStepChange={onRecognitionStepChange}
+            recognitionAbortSignal={recognitionAbortSignal}
+            onRecognitionError={onRecognitionError}
+          />
       </div>
     </div>
     </>

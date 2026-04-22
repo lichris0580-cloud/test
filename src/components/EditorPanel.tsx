@@ -44,8 +44,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const [lineCount, setLineCount] = useState(1);
   const [isFormatting, setIsFormatting] = useState(false);
   const [formatToast, setFormatToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [formatFeedback, setFormatFeedback] = useState<'none' | 'like' | 'dislike'>('none');
   const [showProofreadDialog, setShowProofreadDialog] = useState(false);
   const [proofreadErrors, setProofreadErrors] = useState<ProofreadError[]>([]);
+  const [removedProofreadErrorIds, setRemovedProofreadErrorIds] = useState<Set<string>>(new Set());
   const [showSmartEditDropdown, setShowSmartEditDropdown] = useState(false);
   const [showSummaryDrawer, setShowSummaryDrawer] = useState(false);
   const [showKnowledgeAssistant, setShowKnowledgeAssistant] = useState(false);
@@ -68,8 +70,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   }, [showSmartEditDropdown]);
 
   const showFormatToast = (message: string, type: 'success' | 'error') => {
+    setFormatFeedback('none');
     setFormatToast({ message, type });
-    setTimeout(() => setFormatToast(null), 3000);
+    setTimeout(() => setFormatToast(null), 30000); // 30 秒自动关闭，给用户更多反馈时间
   };
 
   // 从 HTML 内容中提取纯文本用于统计
@@ -144,22 +147,41 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       // 移除全角空格（可能是之前格式化的居中标记）
       const cleanTrimmed = trimmed.replace(/^　+/, '');
       
-      // 检测一级标题（居中、加粗、较大字号）
-      // 匹配：一、二、三、... 或 第一章、第二章、... 或包含"标题"关键词的短行
-      const isLevel1Heading = /^[一二三四五六七八九十]+[、.]/.test(cleanTrimmed) || 
-                             /^第[一二三四五六七八九十]+[章节部分]/.test(cleanTrimmed) ||
-                             (/^.{2,30}$/.test(cleanTrimmed) && /标题|通知|公告|决定|意见|办法|规定|关于/.test(cleanTrimmed));
+      // 区分“公文主标题”和“章节标题”
+      // - 主标题：短句，包含通知/公告/决定/意见/办法/规定/关于 等关键词，但不是“一、/第X章/（一）”这类章节编号
+      // - 章节标题：一、二、三… 或 第X章… 或 （一）（二）…
+      const isSectionHeading =
+        /^[一二三四五六七八九十]+[、.]/.test(cleanTrimmed) ||
+        /^第[一二三四五六七八九十]+[章节部分]/.test(cleanTrimmed) ||
+        /^[（(][一二三四五六七八九十]+[）)]/.test(cleanTrimmed);
+
+      const isDocTitle =
+        !isSectionHeading &&
+        /^.{2,40}$/.test(cleanTrimmed) &&
+        /通知|公告|决定|意见|办法|规定|关于/.test(cleanTrimmed);
       
       // 检测二级标题（加粗）
       const isLevel2Heading = /^[（(][一二三四五六七八九十]+[）)]/.test(cleanTrimmed) ||
                              (/^\d+[.、]\s/.test(cleanTrimmed) && cleanTrimmed.length < 50 && !prevWasHeading);
       
-      if (isLevel1Heading) {
-        // 一级标题：居中、加粗、大字号、深色、边框
+      if (isDocTitle) {
+        // 一级标题：居中、加粗、大字号（公文风格不加装饰横线）
         if (!prevWasHeading && htmlLines.length > 0 && htmlLines[htmlLines.length - 1] !== '<br>') {
           htmlLines.push('<br>');
         }
-        htmlLines.push(`<h1 style="text-align: center; font-weight: bold; font-size: 24px; margin: 24px 0; color: #004A86; letter-spacing: 2px; border-bottom: 2px solid #0069AC; padding-bottom: 8px;">${cleanTrimmed}</h1>`);
+        htmlLines.push(`<h1 style="text-align: center; font-weight: bold; font-size: 22px; margin: 20px 0 14px 0; color: #171c25; letter-spacing: 0.5px;">${cleanTrimmed}</h1>`);
+        htmlLines.push('<br>');
+        prevWasHeading = true;
+        isFirstParagraph = true;
+        return;
+      }
+
+      if (isSectionHeading) {
+        // 章节标题：不居中，按二级标题样式处理
+        if (!prevWasHeading && htmlLines.length > 0 && htmlLines[htmlLines.length - 1] !== '<br>') {
+          htmlLines.push('<br>');
+        }
+        htmlLines.push(`<h2 style="font-weight: bold; font-size: 16px; margin: 16px 0 10px 0; color: #171c25; letter-spacing: 0;">${cleanTrimmed}</h2>`);
         htmlLines.push('<br>');
         prevWasHeading = true;
         isFirstParagraph = true;
@@ -167,11 +189,11 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       }
       
       if (isLevel2Heading) {
-        // 二级标题：加粗、较大字号、深色
+        // 二级标题：加粗、常用字号、黑色
         if (!prevWasHeading && htmlLines.length > 0 && htmlLines[htmlLines.length - 1] !== '<br>') {
           htmlLines.push('<br>');
         }
-        htmlLines.push(`<h2 style="font-weight: bold; font-size: 19px; margin: 18px 0; color: #0069AC; letter-spacing: 1px;">${cleanTrimmed}</h2>`);
+        htmlLines.push(`<h2 style="font-weight: bold; font-size: 16px; margin: 16px 0 10px 0; color: #171c25; letter-spacing: 0;">${cleanTrimmed}</h2>`);
         htmlLines.push('<br>');
         prevWasHeading = true;
         isFirstParagraph = true;
@@ -180,9 +202,20 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       
       // 检测列表项
       if (/^\d+\.\s/.test(cleanTrimmed)) {
-        htmlLines.push(`<p style="margin: 8px 0; padding-left: 24px; line-height: 1.8;">${cleanTrimmed}</p>`);
+        htmlLines.push(`<p style="margin: 4px 0; padding-left: 24px; line-height: 1.35;">${cleanTrimmed}</p>`);
         prevWasHeading = false;
         isFirstParagraph = false;
+        return;
+      }
+
+      // 落款/日期（公文末尾）右对齐
+      const isSignOffLine =
+        /XX集团有限公司综合管理部/.test(cleanTrimmed) ||
+        /^\d{4}年\d{1,2}月\d{1,2}日$/.test(cleanTrimmed);
+      if (isSignOffLine) {
+        htmlLines.push(`<p style="margin: 6px 0; text-align: right; line-height: 1.5; font-size: 14px; color: #333;">${cleanTrimmed}</p>`);
+        prevWasHeading = false;
+        isFirstParagraph = true;
         return;
       }
       
@@ -192,10 +225,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       const shouldIndent = isFirstParagraph || prevLine === '' || prevWasHeading;
       
       if (shouldIndent) {
-        htmlLines.push(`<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">${cleanTrimmed}</p>`);
+        htmlLines.push(`<p style="margin: 6px 0; text-indent: 2em; line-height: 1.4; font-size: 14px; color: #333;">${cleanTrimmed}</p>`);
         isFirstParagraph = false;
       } else {
-        htmlLines.push(`<p style="margin: 10px 0; line-height: 2; font-size: 14px; color: #333;">${cleanTrimmed}</p>`);
+        htmlLines.push(`<p style="margin: 6px 0; line-height: 1.4; font-size: 14px; color: #333;">${cleanTrimmed}</p>`);
       }
       
       prevWasHeading = false;
@@ -247,24 +280,64 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       {formatToast && (
         <div className={`format-toast format-toast-${formatToast.type}`}>
           {formatToast.type === 'success' ? (
-            <>
-              <div className="circular-icon success">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M16.667 5L7.5 14.167 3.333 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <span>{formatToast.message}</span>
-            </>
+            <div className="format-toast-icon success">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16.667 5L7.5 14.167 3.333 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
           ) : (
-            <>
-              <div className="circular-icon error">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <span>{formatToast.message}</span>
-            </>
+            <div className="format-toast-icon error">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
           )}
+          <div className="msg-with-actions">
+            <span className="msg-text">{formatToast.message}</span>
+            <div className="msg-actions">
+              <button
+                className={`msg-icon-btn like${formatFeedback === 'like' ? ' active' : ''}`}
+                type="button"
+                title="这条提示对我有用"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  console.log('[FormatToast] like clicked', formatToast.type);
+                  setFormatFeedback(prev => (prev === 'like' ? 'none' : 'like'));
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M15.021,7l.336-2.041a3.044,3.044,0,0,0-4.208-3.287A3.139,3.139,0,0,0,9.582,3.225L7.717,7H3a3,3,0,0,0-3,3v9a3,3,0,0,0,3,3H22.018L24,10.963,24.016,7ZM2,19V10A1,1,0,0,1,3,9H7V20H3A1,1,0,0,1,2,19Zm20-8.3L20.33,20H9V8.909l2.419-4.9A1.07,1.07,0,0,1,13.141,3.8a1.024,1.024,0,0,1,.233.84L12.655,9H22Z" />
+                </svg>
+              </button>
+              <button
+                className={`msg-icon-btn dislike${formatFeedback === 'dislike' ? ' active' : ''}`}
+                type="button"
+                title="这条提示对我没帮助"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  console.log('[FormatToast] dislike clicked', formatToast.type);
+                  setFormatFeedback(prev => (prev === 'dislike' ? 'none' : 'dislike'));
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M24,14.214,22,3H3A3,3,0,0,0,0,6v9a3,3,0,0,0,3,3H7.712l1.914,3.879a3.038,3.038,0,0,0,5.721-1.838L15.011,18H24ZM2,15V6A1,1,0,0,1,3,5H7V16H3A1,1,0,0,1,2,15Zm20,1H12.655l.719,4.365a1.024,1.024,0,0,1-.233.84,1.071,1.071,0,0,1-1.722-.212L9,16.091V5H20.33L22,14.3Z" />
+                </svg>
+              </button>
+              <button
+                className="msg-icon-btn msg-close-btn"
+                type="button"
+                title="关闭"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFormatToast(null);
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.29z" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {(isAnalyzingFormat || formatAnalysis) && (
@@ -490,6 +563,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     alert('请先输入或粘贴内容');
                     return;
                   }
+                  // 每次打开核稿，清空上一轮的“已移除/已替换”记录
+                  setRemovedProofreadErrorIds(new Set());
                   setShowProofreadDialog(true);
                   try {
                     const errors = await detectProofreadErrors(content);
@@ -665,18 +740,24 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           onClose={() => {
             setShowProofreadDialog(false);
             setProofreadErrors([]);
+            setRemovedProofreadErrorIds(new Set());
           }}
           onContentChange={async (newContent) => {
             onContentChange(newContent);
             // 重新检测错误（因为内容已更改）
             try {
               const errors = await detectProofreadErrors(newContent);
-              setProofreadErrors(errors);
+              setProofreadErrors(errors.filter(e => !removedProofreadErrorIds.has(e.id)));
             } catch (error) {
               console.error('重新检测错误失败:', error);
             }
           }}
           onErrorRemove={(errorId) => {
+            setRemovedProofreadErrorIds(prev => {
+              const next = new Set(prev);
+              next.add(errorId);
+              return next;
+            });
             setProofreadErrors(prev => prev.filter(e => e.id !== errorId));
           }}
         />

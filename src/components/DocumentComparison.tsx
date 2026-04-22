@@ -2,11 +2,51 @@ import React, { useState, useRef, useCallback } from 'react';
 import './DocumentComparison.css';
 
 // 定义类型
+type ComparisonMode = 'file' | 'plagiarism' | string; // string 用于未来扩展
+
 interface ComparisonResult {
   fileName: string;
   differenceRate: number;
   details?: string;
 }
+
+interface SimilarParagraph {
+  id: string;
+  paragraphIndex: number; // 段落序号
+  differenceType: string; // 差异类型，如"疑似相似"、"高度相似"等
+  originalText: string; // 原文段落
+  comparisonText: string; // 比对文段落
+  aiAnalysis: string; // AI分析内容
+}
+
+interface PlagiarismComparisonResult {
+  fileName: string;
+  similarityRate: number; // 重复率 0-100
+  riskLevel: 'low' | 'medium' | 'high' | 'critical';
+  aiAnalysis: {
+    summary: string;
+    fullAnalysis?: string;
+    similarParagraphs: number;
+    maxSimilarity: number;
+    avgSimilarity: number;
+    paragraphs: SimilarParagraph[]; // 相似段落列表
+  };
+}
+
+// 专题配置（可扩展）
+interface TopicConfig {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+const TOPIC_CONFIGS: TopicConfig[] = [
+  { id: 'plagiarism', name: '语义对比', description: '检测文档语义相似度和相似内容' },
+  // 未来可以添加更多专题，例如：
+  // { id: 'format', name: '格式检查', description: '检查文档格式规范性' },
+  // { id: 'compliance', name: '合规检查', description: '检查内容合规性' },
+  // { id: 'terminology', name: '术语一致性', description: '检查术语使用一致性' },
+];
 
 interface ComparisonFile {
   id: string;
@@ -45,13 +85,111 @@ async function compareDocuments(
   return results;
 }
 
+// 语义对比函数
+async function comparePlagiarismDocuments(
+  _originalFile: File,
+  comparisonFiles: File[]
+): Promise<PlagiarismComparisonResult[]> {
+  // 模拟对比延迟
+  await new Promise(resolve => setTimeout(resolve, 2000));
+
+  const results: PlagiarismComparisonResult[] = [];
+
+  // 依次对比每个文件
+  for (let i = 0; i < comparisonFiles.length; i++) {
+    const comparisonFile = comparisonFiles[i];
+    
+    // 模拟每个文件的对比延迟
+    await new Promise(resolve => setTimeout(resolve, 1500 + Math.random() * 1000));
+
+    // 计算重复率（模拟）
+    const similarityRate = Math.random() * 100;
+    
+    // 确定风险等级
+    let riskLevel: 'low' | 'medium' | 'high' | 'critical';
+    if (similarityRate < 30) {
+      riskLevel = 'low';
+    } else if (similarityRate < 60) {
+      riskLevel = 'medium';
+    } else if (similarityRate < 80) {
+      riskLevel = 'high';
+    } else {
+      riskLevel = 'critical';
+    }
+
+    // 模拟 AI 分析
+    const similarParagraphs = Math.floor(Math.random() * 20) + 5;
+    const maxSimilarity = similarityRate + Math.random() * 20;
+    const avgSimilarity = similarityRate + (Math.random() * 10 - 5);
+
+    // 生成 AI 分析摘要
+    const aiSummary = `该文档与对比文档存在 ${similarityRate.toFixed(1)}% 的相似度。检测到 ${similarParagraphs} 处相似段落，主要集中在文档的前半部分。${riskLevel === 'high' || riskLevel === 'critical' ? '建议进一步审查相关段落。' : '相似度在可接受范围内。'}`;
+
+    // 生成相似段落列表（模拟）
+    const paragraphs: SimilarParagraph[] = [];
+    const differenceTypes = ['疑似相似', '高度相似', '部分相似', '表述一致'];
+    const originalTexts = [
+      '该段落与对比文档存在较高的相似度，主要涉及政策解读和实施方案的表述。具体内容包括对相关政策的详细说明和具体操作步骤，以及实施过程中需要注意的关键环节。',
+      '主要相似内容集中在政策解读部分，建议审查是否存在过度引用。该段落在表述方式和用词选择上与对比文档高度一致，需要进一步核实。',
+      '涉及关键政策条款的解读部分存在明显相似。实施方案的具体步骤描述与对比文档几乎一致，建议检查是否属于合理引用范围。',
+      '政策背景介绍部分存在大量相似表述。结论部分的总结性语言与对比文档高度重合，建议进行改写以避免抄袭风险。',
+      '该段落与对比文档在政策解读部分存在明显相似，建议审查是否存在过度引用或未标注来源的情况。',
+      '表述方式和用词选择高度一致，可能存在直接复制或改写的情况，需要进一步核实。',
+    ];
+    const comparisonTexts = [
+      '该段落与原始文档存在较高的相似度，主要涉及政策解读和实施方案的表述。具体内容包括对相关政策的详细说明和具体操作步骤，以及实施过程中需要注意的关键环节。',
+      '主要相似内容集中在政策解读部分，建议审查是否存在过度引用。该段落在表述方式和用词选择上与原始文档高度一致，需要进一步核实。',
+      '涉及关键政策条款的解读部分存在明显相似。实施方案的具体步骤描述与原始文档几乎一致，建议检查是否属于合理引用范围。',
+      '政策背景介绍部分存在大量相似表述。结论部分的总结性语言与原始文档高度重合，建议进行改写以避免抄袭风险。',
+      '该段落与原始文档在政策解读部分存在明显相似，建议审查是否存在过度引用或未标注来源的情况。',
+      '表述方式和用词选择高度一致，可能存在直接复制或改写的情况，需要进一步核实。',
+    ];
+    const aiAnalyses = [
+      '该段落与对比文档在政策解读部分存在明显相似，建议审查是否存在过度引用或未标注来源的情况。',
+      '表述方式和用词选择高度一致，可能存在直接复制或改写的情况，需要进一步核实。',
+      '关键政策条款的解读部分与对比文档几乎一致，建议标注引用来源或进行改写。',
+      '实施方案的具体步骤描述存在明显相似，建议检查是否属于合理引用范围。',
+      '政策背景介绍部分的相似度较高，建议审查是否需要标注参考来源。',
+      '结论部分的总结性语言与对比文档高度重合，建议进行改写以避免抄袭风险。',
+    ];
+    
+    for (let i = 0; i < Math.min(similarParagraphs, 10); i++) {
+      paragraphs.push({
+        id: `para_${i}`,
+        paragraphIndex: i + 1,
+        differenceType: differenceTypes[i % differenceTypes.length],
+        originalText: originalTexts[i % originalTexts.length],
+        comparisonText: comparisonTexts[i % comparisonTexts.length],
+        aiAnalysis: aiAnalyses[i % aiAnalyses.length],
+      });
+    }
+
+    results.push({
+      fileName: comparisonFile.name,
+      similarityRate,
+      riskLevel,
+      aiAnalysis: {
+        summary: aiSummary,
+        similarParagraphs,
+        maxSimilarity: Math.min(maxSimilarity, 100),
+        avgSimilarity: Math.max(0, Math.min(avgSimilarity, 100)),
+        paragraphs,
+      },
+    });
+  }
+
+  return results;
+}
+
 export const DocumentComparison: React.FC = () => {
+  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('file');
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [comparisonFiles, setComparisonFiles] = useState<ComparisonFile[]>([]);
   const [isDraggingOriginal, setIsDraggingOriginal] = useState(false);
   const [isDraggingComparison, setIsDraggingComparison] = useState(false);
   const [isComparing, setIsComparing] = useState(false);
   const [results, setResults] = useState<ComparisonResult[]>([]);
+  const [plagiarismResults, setPlagiarismResults] = useState<PlagiarismComparisonResult[]>([]);
   const [ignorePunctuation, setIgnorePunctuation] = useState(false);
   
   const originalInputRef = useRef<HTMLInputElement>(null);
@@ -180,21 +318,40 @@ export const DocumentComparison: React.FC = () => {
 
     setIsComparing(true);
     setResults([]);
+    setPlagiarismResults([]);
 
     try {
-      const comparisonResults = await compareDocuments(
-        originalFile,
-        comparisonFiles.map(f => f.file),
-        ignorePunctuation
-      );
-      setResults(comparisonResults);
+      if (comparisonMode === 'file') {
+        // 传统文件对比
+        const comparisonResults = await compareDocuments(
+          originalFile,
+          comparisonFiles.map(f => f.file),
+          ignorePunctuation
+        );
+        setResults(comparisonResults);
+      } else if (comparisonMode === 'plagiarism') {
+        // 语义对比
+        const plagiarismResults = await comparePlagiarismDocuments(
+          originalFile,
+          comparisonFiles.map(f => f.file)
+        );
+        setPlagiarismResults(plagiarismResults);
+      }
+      // 未来可以在这里添加其他专题的处理逻辑
     } catch (error) {
       console.error('对比失败:', error);
       alert('对比失败，请重试');
     } finally {
       setIsComparing(false);
     }
-  }, [originalFile, comparisonFiles, ignorePunctuation]);
+  }, [originalFile, comparisonFiles, ignorePunctuation, comparisonMode]);
+
+  // 切换对比模式
+  const handleModeChange = useCallback((mode: ComparisonMode) => {
+    setComparisonMode(mode);
+    setResults([]);
+    setPlagiarismResults([]);
+  }, []);
 
   // 格式化文件大小
   const formatFileSize = (bytes: number): string => {
@@ -245,11 +402,31 @@ export const DocumentComparison: React.FC = () => {
     }
   };
 
-  const hasResults = results.length > 0;
+  const hasResults = results.length > 0 || plagiarismResults.length > 0;
 
   return (
     <div className="document-comparison-container">
-      <h1 className="comparison-title">文档比对</h1>
+      <div className="comparison-header">
+        <h1 className="comparison-title">文档比对</h1>
+        <div className="comparison-tabs">
+          <button
+            className={`comparison-tab ${comparisonMode === 'file' ? 'active' : ''}`}
+            onClick={() => handleModeChange('file')}
+          >
+            文件对比
+          </button>
+          {TOPIC_CONFIGS.map((topic) => (
+            <button
+              key={topic.id}
+              className={`comparison-tab ${comparisonMode === topic.id ? 'active' : ''}`}
+              onClick={() => handleModeChange(topic.id)}
+              title={topic.description}
+            >
+              {topic.name}
+            </button>
+          ))}
+        </div>
+      </div>
       
       <div className={`comparison-layout ${hasResults ? 'three-columns' : 'two-columns'}`}>
         {/* 左侧：原始文档上传区域 */}
@@ -443,7 +620,9 @@ export const DocumentComparison: React.FC = () => {
             <div className="comparison-right-panel">
               <div className="comparison-results">
                 <div className="results-header">
-                  <h2 className="results-title">对比结果</h2>
+                  <h2 className="results-title">
+                    {comparisonMode === 'file' ? '对比结果' : '查重结果'}
+                  </h2>
                   <div 
                     className="results-header-info"
                     ref={infoIconRef}
@@ -479,57 +658,115 @@ export const DocumentComparison: React.FC = () => {
                 </div>
                 <div className="results-content">
                   <div className="results-list">
-                    {results.map((result, index) => {
-                      const comparisonFile = comparisonFiles.find(f => f.name === result.fileName)?.file;
-                      return (
-                        <div
-                          key={index}
-                          className="result-item clickable"
-                          onClick={async () => {
-                            if (originalFile && comparisonFile) {
+                    {comparisonMode === 'file' ? (
+                      // 传统文件对比结果
+                      results.map((result, index) => {
+                        const comparisonFile = comparisonFiles.find(f => f.name === result.fileName)?.file;
+                        return (
+                          <div
+                            key={index}
+                            className="result-item clickable"
+                            onClick={async () => {
+                              if (originalFile && comparisonFile) {
+                                try {
+                                  // 将文件信息存储到 sessionStorage
+                                  const fileData = {
+                                    originalFileName: originalFile.name,
+                                    originalFileSize: originalFile.size,
+                                    originalFileType: originalFile.type,
+                                    comparisonFileName: comparisonFile.name,
+                                    comparisonFileSize: comparisonFile.size,
+                                    comparisonFileType: comparisonFile.type,
+                                    differenceRate: result.differenceRate,
+                                    mode: 'file'
+                                  };
+                                  sessionStorage.setItem('comparisonDetail', JSON.stringify(fileData));
+                                  
+                                  // 存储文件内容（转换为 base64）
+                                  const [originalBase64, comparisonBase64] = await Promise.all([
+                                    fileToBase64(originalFile),
+                                    fileToBase64(comparisonFile)
+                                  ]);
+                                  
+                                  sessionStorage.setItem('originalFileContent', originalBase64);
+                                  sessionStorage.setItem('comparisonFileContent', comparisonBase64);
+                                  
+                                  // 在新标签页中打开详情页面
+                                  const currentUrl = window.location.href.split('#')[0];
+                                  window.open(currentUrl + '#/comparison/detail', '_blank');
+                                } catch (error) {
+                                  console.error('文件处理失败:', error);
+                                  alert('文件处理失败，请重试');
+                                }
+                              }
+                            }}
+                          >
+                            <div className="result-number">{index + 1}</div>
+                            <div className="result-file-name">{result.fileName}</div>
+                            <div className="result-difference-rate">
+                              <span className="rate-label">差异率:</span>
+                              <span className={`rate-value ${result.differenceRate < 10 ? 'low' : result.differenceRate < 30 ? 'medium' : 'high'}`}>
+                                {result.differenceRate.toFixed(2)}%
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      // 语义对比结果
+                      plagiarismResults.map((result, index) => {
+                        const riskLevelClass = `risk-${result.riskLevel}`;
+                        return (
+                          <div
+                            key={index}
+                            className={`result-item topic-result-item ${riskLevelClass} clickable`}
+                            onClick={() => {
+                              // 语义对比模式：直接跳转到详情页，使用模拟数据
                               try {
-                                // 将文件信息存储到 sessionStorage
+                                // 只存储模式标识，不存储真实文件数据
                                 const fileData = {
-                                  originalFileName: originalFile.name,
-                                  originalFileSize: originalFile.size,
-                                  originalFileType: originalFile.type,
-                                  comparisonFileName: comparisonFile.name,
-                                  comparisonFileSize: comparisonFile.size,
-                                  comparisonFileType: comparisonFile.type,
-                                  differenceRate: result.differenceRate
+                                  mode: 'plagiarism'
                                 };
                                 sessionStorage.setItem('comparisonDetail', JSON.stringify(fileData));
-                                
-                                // 存储文件内容（转换为 base64）
-                                const [originalBase64, comparisonBase64] = await Promise.all([
-                                  fileToBase64(originalFile),
-                                  fileToBase64(comparisonFile)
-                                ]);
-                                
-                                sessionStorage.setItem('originalFileContent', originalBase64);
-                                sessionStorage.setItem('comparisonFileContent', comparisonBase64);
                                 
                                 // 在新标签页中打开详情页面
                                 const currentUrl = window.location.href.split('#')[0];
                                 window.open(currentUrl + '#/comparison/detail', '_blank');
                               } catch (error) {
-                                console.error('文件处理失败:', error);
-                                alert('文件处理失败，请重试');
+                                console.error('跳转失败:', error);
+                                alert('跳转失败，请重试');
                               }
-                            }
-                          }}
-                        >
-                          <div className="result-number">{index + 1}</div>
-                          <div className="result-file-name">{result.fileName}</div>
-                          <div className="result-difference-rate">
-                            <span className="rate-label">差异率:</span>
-                            <span className={`rate-value ${result.differenceRate < 10 ? 'low' : result.differenceRate < 30 ? 'medium' : 'high'}`}>
-                              {result.differenceRate.toFixed(2)}%
-                            </span>
+                            }}
+                          >
+                            <div className="result-number">{index + 1}</div>
+                            <div className="result-file-name">{result.fileName}</div>
+                            <div className="result-similarity-rate">
+                              <span className="rate-label">重复率:</span>
+                              <span className={`rate-value ${riskLevelClass}`}>
+                                {result.similarityRate.toFixed(2)}%
+                              </span>
+                            </div>
+                            <div className="ai-analysis-card">
+                              <div className="ai-analysis-header">
+                                <svg className="ai-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                  <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                  <path d="M2 17L12 22L22 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                  <path d="M2 12L12 17L22 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                <span className="ai-analysis-title">AI 分析摘要</span>
+                              </div>
+                              <div className="ai-analysis-summary">
+                                {result.aiAnalysis.summary}
+                              </div>
+                              <div className="ai-analysis-stats">
+                                <span>相似段落: {result.aiAnalysis.similarParagraphs} 处</span>
+                                <span>最高相似度: {result.aiAnalysis.maxSimilarity.toFixed(1)}%</span>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               </div>

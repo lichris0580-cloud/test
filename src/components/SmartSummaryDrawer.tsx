@@ -28,6 +28,13 @@ export const SmartSummaryDrawer: React.FC<SmartSummaryDrawerProps> = ({
 }) => {
   const [status, setStatus] = useState<SummaryGenerationStatus>('idle');
   const [summaryResult, setSummaryResult] = useState<SummaryResult | null>(null);
+  const [streamedText, setStreamedText] = useState<string>('');
+  const [streamedPreview, setStreamedPreview] = useState<{
+    basicInfo: { time?: string; subject?: string; theme?: string };
+    keywords: string[];
+    summaryBody: string;
+    tasks: Array<{ taskTitle: string; taskContent: string }>;
+  }>({ basicInfo: {}, keywords: [], summaryBody: '', tasks: [] });
   const [error, setError] = useState<string>('');
   const [abortController, setAbortController] = useState<AbortController | null>(null);
   const [isLiked, setIsLiked] = useState<boolean>(false);
@@ -73,12 +80,97 @@ export const SmartSummaryDrawer: React.FC<SmartSummaryDrawerProps> = ({
     }
   }, [showQuickQuestions, showTaskDropdown]);
 
+  const parseStreamedSummary = (text: string) => {
+    const result = {
+      basicInfo: {} as { time?: string; subject?: string; theme?: string },
+      keywords: [] as string[],
+      summaryBody: '',
+      tasks: [] as Array<{ taskTitle: string; taskContent: string }>
+    };
+
+    if (!text) return result;
+
+    const normalized = text.replace(/\\r\\n/g, '\\n');
+    const findIndex = (marker: string) => normalized.indexOf(marker);
+    const idxBasic = findIndex('基本要素：');
+    const idxKeywords = findIndex('关键词：');
+    const idxBody = findIndex('摘要正文：');
+    const idxTasks = findIndex('督办任务建议：');
+
+    const sliceBetween = (start: number, startMarker: string, end: number | null) => {
+      const from = start + startMarker.length;
+      const to = end === null ? normalized.length : end;
+      return normalized.slice(from, to).trim();
+    };
+
+    // 基本要素
+    if (idxBasic !== -1) {
+      const end = idxKeywords !== -1 ? idxKeywords : (idxBody !== -1 ? idxBody : (idxTasks !== -1 ? idxTasks : null));
+      const basicBlock = sliceBetween(idxBasic, '基本要素：', end);
+      const lines = basicBlock.split('\\n').map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/^(时间|主体|主题)[：:](.*)$/);
+        if (!m) continue;
+        const key = m[1];
+        const value = (m[2] || '').trim();
+        if (!value) continue;
+        if (key === '时间') result.basicInfo.time = value;
+        if (key === '主体') result.basicInfo.subject = value;
+        if (key === '主题') result.basicInfo.theme = value;
+      }
+    }
+
+    // 关键词（通常在一行里）
+    if (idxKeywords !== -1) {
+      const end = idxBody !== -1 ? idxBody : (idxTasks !== -1 ? idxTasks : null);
+      const keywordBlock = sliceBetween(idxKeywords, '关键词：', end);
+      // 允许多行，合并后再切分
+      const merged = keywordBlock.replace(/\\n/g, ' ').trim();
+      if (merged) {
+        result.keywords = merged
+          .split(/[、,，\\s]+/)
+          .map(s => s.trim())
+          .filter(Boolean)
+          .slice(0, 12);
+      }
+    }
+
+    // 摘要正文
+    if (idxBody !== -1) {
+      const end = idxTasks !== -1 ? idxTasks : null;
+      result.summaryBody = sliceBetween(idxBody, '摘要正文：', end);
+    }
+
+    // 督办任务建议
+    if (idxTasks !== -1) {
+      const tasksBlock = sliceBetween(idxTasks, '督办任务建议：', null);
+      const lines = tasksBlock.split('\\n').map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        // 形如：1. 标题：内容
+        const m = line.match(/^\\d+\\.?\\s*(.+?)[：:](.+)$/);
+        if (!m) continue;
+        result.tasks.push({ taskTitle: m[1].trim(), taskContent: m[2].trim() });
+      }
+    }
+
+    return result;
+  };
+
+  useEffect(() => {
+    if (status === 'generating') {
+      setStreamedPreview(parseStreamedSummary(streamedText));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamedText, status]);
+
   // 生成摘要
   const handleGenerate = async () => {
     if (status === 'generating') return;
 
     setStatus('generating');
     setSummaryResult(null);
+    setStreamedText('');
+    setStreamedPreview({ basicInfo: {}, keywords: [], summaryBody: '', tasks: [] });
     setError('');
 
     const controller = new AbortController();
@@ -87,7 +179,9 @@ export const SmartSummaryDrawer: React.FC<SmartSummaryDrawerProps> = ({
     try {
       const response = await generateSummary(
         content,
-        undefined, // 摘要不需要流式显示
+        (chunk) => {
+          setStreamedText(chunk);
+        },
         controller.signal
       );
 
@@ -133,6 +227,8 @@ export const SmartSummaryDrawer: React.FC<SmartSummaryDrawerProps> = ({
 
     setStatus('generating');
     setError('');
+    setStreamedText('');
+    setStreamedPreview({ basicInfo: {}, keywords: [], summaryBody: '', tasks: [] });
 
     const controller = new AbortController();
     setAbortController(controller);
@@ -141,7 +237,9 @@ export const SmartSummaryDrawer: React.FC<SmartSummaryDrawerProps> = ({
       const response = await regenerateSummary(
         content,
         inputText,
-        undefined,
+        (chunk) => {
+          setStreamedText(chunk);
+        },
         controller.signal
       );
 
@@ -273,6 +371,8 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
     }
     setStatus('idle');
     setSummaryResult(null);
+    setStreamedText('');
+    setStreamedPreview({ basicInfo: {}, keywords: [], summaryBody: '', tasks: [] });
     setError('');
     setIsLiked(false);
     setIsDisliked(false);
@@ -298,18 +398,6 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
         </div>
 
         <div className="summary-drawer-content">
-          {status === 'generating' && (
-            <div className="summary-generating">
-              <div className="generating-status">
-                <span className="generating-status-dot"></span>
-                <span>AI生成中…</span>
-              </div>
-              <button className="stop-button" onClick={handleStop}>
-                停止生成
-              </button>
-            </div>
-          )}
-
           {status === 'error' && (
             <div className="summary-error">
               <p>生成摘要失败：{error}</p>
@@ -319,47 +407,75 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
             </div>
           )}
 
-          {status === 'completed' && summaryResult && (
+          {(status === 'generating' || status === 'completed') && (
             <div className="summary-result">
+              {status === 'generating' && (
+                <div className="summary-generating-inline">
+                  <div className="generating-status">
+                    <span className="generating-status-dot"></span>
+                    <span>AI生成中…</span>
+                  </div>
+                  <button className="stop-button" onClick={handleStop}>
+                    停止生成
+                  </button>
+                </div>
+              )}
+
               {/* 基本要素与重点信息 */}
               <div className="summary-section">
                 <h3 className="section-title">基本要素与重点信息</h3>
                 <div className="basic-info">
-                  {summaryResult.basicInfo.time && (
+                  {status === 'completed' && summaryResult?.basicInfo.time && (
                     <div className="info-item">
                       <span className="info-label">时间：</span>
                       <span className="info-value">{summaryResult.basicInfo.time}</span>
                     </div>
                   )}
-                  {summaryResult.basicInfo.subject && (
+                  {status === 'completed' && summaryResult?.basicInfo.subject && (
                     <div className="info-item">
                       <span className="info-label">主体：</span>
                       <span className="info-value">{summaryResult.basicInfo.subject}</span>
                     </div>
                   )}
-                  {summaryResult.basicInfo.theme && (
+                  {status === 'completed' && summaryResult?.basicInfo.theme && (
                     <div className="info-item">
                       <span className="info-label">主题：</span>
                       <span className="info-value">{summaryResult.basicInfo.theme}</span>
                     </div>
                   )}
-                  {summaryResult.basicInfo.meetingTime && (
+                  {status === 'completed' && summaryResult?.basicInfo.meetingTime && (
                     <div className="info-item">
                       <span className="info-label">会议时间：</span>
                       <span className="info-value">{summaryResult.basicInfo.meetingTime}</span>
                     </div>
                   )}
-                  {summaryResult.basicInfo.participants && summaryResult.basicInfo.participants.length > 0 && (
+                  {status === 'completed' && summaryResult?.basicInfo.participants && summaryResult.basicInfo.participants.length > 0 && (
                     <div className="info-item">
                       <span className="info-label">参会单位：</span>
                       <span className="info-value">{summaryResult.basicInfo.participants.join('、')}</span>
                     </div>
                   )}
-                  {summaryResult.basicInfo.coreIssues && summaryResult.basicInfo.coreIssues.length > 0 && (
+                  {status === 'completed' && summaryResult?.basicInfo.coreIssues && summaryResult.basicInfo.coreIssues.length > 0 && (
                     <div className="info-item">
                       <span className="info-label">核心议题：</span>
                       <span className="info-value">{summaryResult.basicInfo.coreIssues.join('、')}</span>
                     </div>
+                  )}
+                  {status === 'generating' && (
+                    <>
+                      <div className="info-item summary-placeholder">
+                        <span className="info-label">时间：</span>
+                        <span className="info-value">{streamedPreview.basicInfo.time || '生成中…'}</span>
+                      </div>
+                      <div className="info-item summary-placeholder">
+                        <span className="info-label">主体：</span>
+                        <span className="info-value">{streamedPreview.basicInfo.subject || '生成中…'}</span>
+                      </div>
+                      <div className="info-item summary-placeholder">
+                        <span className="info-label">主题：</span>
+                        <span className="info-value">{streamedPreview.basicInfo.theme || '生成中…'}</span>
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
@@ -368,7 +484,14 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
               <div className="summary-section">
                 <h3 className="section-title">关键词</h3>
                 <div className="keywords-list">
-                  {summaryResult.keywords.map((keyword, index) => (
+                  {status === 'generating' && (
+                    <>
+                      {(streamedPreview.keywords.length > 0 ? streamedPreview.keywords : ['生成中…', '生成中…', '生成中…']).map((k, i) => (
+                        <span key={i} className="keyword-tag summary-placeholder">{k}</span>
+                      ))}
+                    </>
+                  )}
+                  {status === 'completed' && summaryResult && summaryResult.keywords.map((keyword, index) => (
                     <div key={index} className="keyword-item">
                       {editingKeyword === `${index}` ? (
                         <input
@@ -412,7 +535,7 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
               <div className="summary-section">
                 <div className="section-header-with-edit">
                   <h3 className="section-title">摘要正文</h3>
-                  {!editingSummary && (
+                  {status === 'completed' && !editingSummary && (
                     <button
                       className="summary-edit-button"
                       onClick={handleEditSummary}
@@ -424,7 +547,7 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
                     </button>
                   )}
                 </div>
-                {editingSummary ? (
+                {status === 'completed' && editingSummary ? (
                   <div className="summary-edit-container">
                     <textarea
                       className="summary-edit-input"
@@ -444,7 +567,13 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
                   </div>
                 ) : (
                   <div className="summary-paragraphs">
-                    {summaryResult.summaryParagraphs.map((paragraph, index) => {
+                    {status === 'generating' && (
+                      <span className="paragraph-content">
+                        {streamedPreview.summaryBody || '正在生成摘要…'}
+                        <span className="summary-stream-cursor">▊</span>
+                      </span>
+                    )}
+                    {status === 'completed' && summaryResult && summaryResult.summaryParagraphs.map((paragraph, index) => {
                       const isClickable = paragraph.position !== undefined;
                       const isLast = index === summaryResult.summaryParagraphs.length - 1;
                       
@@ -498,7 +627,7 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
               </div>
 
               {/* 督办任务建议表 */}
-              {summaryResult.taskSuggestions.length > 0 && (
+              {status === 'completed' && summaryResult && summaryResult.taskSuggestions.length > 0 && (
                 <div className="summary-section">
                   <h3 className="section-title">督办任务建议</h3>
                   <div className="task-table">
@@ -526,8 +655,35 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
                 </div>
               )}
 
+              {status === 'generating' && streamedPreview.tasks.length > 0 && (
+                <div className="summary-section">
+                  <h3 className="section-title">督办任务建议</h3>
+                  <div className="task-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>序号</th>
+                          <th>任务标题</th>
+                          <th>任务内容</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {streamedPreview.tasks.map((t, i) => (
+                          <tr key={i} className="summary-placeholder">
+                            <td>{i + 1}</td>
+                            <td>{t.taskTitle}</td>
+                            <td>{t.taskContent}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               {/* 操作按钮区域 */}
-              <div className="summary-actions">
+              {status === 'completed' && summaryResult && (
+                <div className="summary-actions">
                 <button className="action-button icon-only-button" onClick={handleCopy} title="复制">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                     <path d="m20 20h-20v-17a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3zm-18-2h16v-15a1 1 0 0 0 -1-1h-14a1 1 0 0 0 -1 1zm20-13.816v17.816h-18v2h20v-17a3 3 0 0 0 -2-2.816z"/>
@@ -561,7 +717,8 @@ ${summaryResult.taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.ta
                     <path d="M24,14.214,22,3H3A3,3,0,0,0,0,6v9a3,3,0,0,0,3,3H7.712l1.914,3.879a3.038,3.038,0,0,0,5.721-1.838L15.011,18H24ZM2,15V6A1,1,0,0,1,3,5H7V16H3A1,1,0,0,1,2,15Zm20,1H12.655l.719,4.365a1.024,1.024,0,0,1-.233.84,1.071,1.071,0,0,1-1.722-.212L9,16.091V5H20.33L22,14.3Z"/>
                   </svg>
                 </button>
-              </div>
+                </div>
+              )}
             </div>
           )}
         </div>

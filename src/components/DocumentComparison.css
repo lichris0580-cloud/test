@@ -7,17 +7,55 @@
   overflow: hidden;
 }
 
+.comparison-header {
+  background: #ffffff;
+  border-bottom: 2px solid #1e3a5f;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+}
+
 .comparison-title {
   font-size: 18px;
   font-weight: 600;
   color: #1a1a1a;
   margin: 0;
-  padding: 16px 32px;
-  background: #ffffff;
-  border-bottom: 2px solid #1e3a5f;
   letter-spacing: 0.3px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  flex-shrink: 0;
+}
+
+.comparison-tabs {
+  display: flex;
+  gap: 0;
+  background: #f5f5f5;
+  border-radius: 6px;
+  padding: 4px;
+}
+
+.comparison-tab {
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #666;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.comparison-tab:hover:not(.active) {
+  color: #1e3a5f;
+  background: rgba(30, 58, 95, 0.05);
+}
+
+.comparison-tab.active {
+  color: #1e3a5f;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .comparison-layout {
@@ -562,6 +600,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  gap: 16px;
   transition: all 0.2s;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
@@ -639,6 +678,163 @@
   color: #8b1a1a;
   background-color: #f5e0e0;
   border-color: #e0b0b0;
+}
+
+/* 专题对比样式 */
+.topic-result-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+}
+
+.topic-result-item > .result-number {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+}
+
+.topic-result-item > .result-file-name {
+  padding-right: 50px;
+}
+
+.topic-result-item .result-file-name {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.result-similarity-rate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.risk-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.risk-badge.risk-low {
+  background-color: #f0f9ff;
+  color: #52c41a;
+  border: 1px solid #b7eb8f;
+}
+
+.risk-badge.risk-medium {
+  background-color: #fffbe6;
+  color: #faad14;
+  border: 1px solid #ffe58f;
+}
+
+.risk-badge.risk-high {
+  background-color: #fff7e6;
+  color: #ff7a00;
+  border: 1px solid #ffd591;
+}
+
+.risk-badge.risk-critical {
+  background-color: #fff1f0;
+  color: #ff4d4f;
+  border: 1px solid #ffccc7;
+}
+
+.topic-result-item.risk-low {
+  border-color: #b7eb8f;
+  background-color: #f6ffed;
+}
+
+.topic-result-item.risk-medium {
+  border-color: #ffe58f;
+  background-color: #fffbe6;
+}
+
+.topic-result-item.risk-high {
+  border-color: #ffd591;
+  background-color: #fff7e6;
+}
+
+.topic-result-item.risk-critical {
+  border-color: #ffccc7;
+  background-color: #fff1f0;
+}
+
+.rate-value.risk-low {
+  color: #52c41a;
+  background-color: #f0f9ff;
+  border-color: #b7eb8f;
+}
+
+.rate-value.risk-medium {
+  color: #faad14;
+  background-color: #fffbe6;
+  border-color: #ffe58f;
+}
+
+.rate-value.risk-high {
+  color: #ff7a00;
+  background-color: #fff7e6;
+  border-color: #ffd591;
+}
+
+.rate-value.risk-critical {
+  color: #ff4d4f;
+  background-color: #fff1f0;
+  border-color: #ffccc7;
+}
+
+/* AI 分析卡片 */
+.ai-analysis-card {
+  width: 100%;
+  padding: 12px;
+  background-color: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+.ai-analysis-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ai-icon {
+  width: 16px;
+  height: 16px;
+  color: #1e3a5f;
+  flex-shrink: 0;
+}
+
+.ai-analysis-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.ai-analysis-summary {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.ai-analysis-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #999;
+  padding-top: 8px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.ai-analysis-stats span {
+  white-space: nowrap;
 }
 
 .result-details {

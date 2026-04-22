@@ -59,10 +59,54 @@ body {
   flex-direction: column;
   transition: flex 0.3s ease;
   min-width: 0;
+  position: relative;
 }
 
 .right-panel.expanded {
   flex: 1;
+}
+
+/* 收文页：正文加载态覆盖层 */
+.receive-article-loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+
+.receive-article-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid #e7ebf1;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.receive-article-loading-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #d7dce4;
+  border-top-color: #0069AC;
+  animation: receive-article-spin 0.9s linear infinite;
+}
+
+.receive-article-loading-text {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+@keyframes receive-article-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 全局底部栏 */

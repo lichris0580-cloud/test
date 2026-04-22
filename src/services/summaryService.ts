@@ -28,66 +28,76 @@ export async function generateSummary(
     };
   }
 
-  // 模拟流式生成摘要内容
+  // 模拟流式生成摘要内容（演示数据）
   const basicInfo: SummaryBasicInfo = {
-    time: '2025年1月15日',
-    subject: '宣传部',
-    theme: '宣传工作建设年度会议',
-    meetingTime: '2025年1月15日上午9:00',
-    participants: ['宣传部', '办公室', '人事处', '财务处'],
-    coreIssues: ['2025年宣传工作回顾', '当前形势与任务分析', '下一阶段工作重点']
+    time: '2025年11月25日',
+    subject: '科学技术部办公厅',
+    theme: '开展2025年科研诚信和作风学风建设年度报告工作',
+    participants: [
+      '科研诚信建设联席会议有关成员单位',
+      '各省（自治区、直辖市）科技厅（委、局）',
+      '新疆生产建设兵团科技局',
+      '有关科研单位'
+    ],
+    coreIssues: [
+      '年度报告主体与内容',
+      '线上填报方式（国科管系统）',
+      '填报周期与截止时间',
+      '组织实施与结果运用'
+    ]
   };
 
   const keywords: SummaryKeyword[] = [
-    { text: '宣传工作', relevance: 0.95 },
-    { text: '年度会议', relevance: 0.92 },
-    { text: '党的二十大精神', relevance: 0.88 },
-    { text: '意识形态', relevance: 0.85 },
-    { text: '舆论引导', relevance: 0.82 },
-    { text: '文明创建', relevance: 0.80 },
-    { text: '队伍建设', relevance: 0.78 }
+    { text: '科研诚信', relevance: 0.95 },
+    { text: '作风学风', relevance: 0.92 },
+    { text: '年度报告', relevance: 0.90 },
+    { text: '国科管系统', relevance: 0.86 },
+    { text: '监督评估', relevance: 0.82 },
+    { text: '科技伦理', relevance: 0.80 },
+    { text: '结果运用', relevance: 0.78 }
   ];
 
   const summaryParagraphs: SummaryParagraph[] = [
     {
-      content: '本次会议旨在深入贯彻落实党的二十大精神，总结过去一年宣传工作的成效与经验，分析当前面临的新形势新任务，明确下一阶段工作重点。过去一年，宣传部在理论学习、舆论引导、文明创建、意识形态责任制落实和队伍建设等方面取得积极进展，但也存在新媒体传播力有待提升、基层宣传力量相对薄弱等短板。',
+      content: '本通知明确科技部建立科研诚信和作风学风建设年度报告制度，组织开展2025年度科研诚信和作风学风建设年度报告工作。年度报告以国家有关法律法规和政策制度为依据，围绕机构设置与职责、制度建设与管理、培训与宣传、违规行为自查等内容形成报告。',
       position: 0,
-      length: 130
+      length: 150
     },
     {
-      content: '当前，世界百年未有之大变局进入加速演进期，国际力量对比深刻调整，地缘政治冲突频发，全球治理体系面临重构，外部环境的不确定性、不稳定性显著上升。',
-      position: 200,
-      length: 70
+      content: '报告主体包括科研单位和有关行政部门。科研单位涵盖联席会议成员单位直属科研单位、各省（区、市）及兵团所属科研单位，以及承担国家科技计划（专项、基金等）项目及课题的单位；有关行政部门包括联席会议成员单位及地方科技行政部门。',
+      position: 180,
+      length: 160
     },
     {
-      content: '与此同时，我国正处于全面建设社会主义现代化国家新征程的关键阶段，改革发展稳定任务艰巨繁重，社会思想观念多元多样多变。',
-      // 这个段落没有position信息，将显示为正常文本
+      content: '年度报告采用线上填报方式，嵌入国科管系统公共服务平台。单位管理员账号登录进入“监督评估—科研诚信和作风学风年度报告”栏目填报，系统自动合成报告文本；已有账号信息可自动导入，未发生变化内容本年度无需重复填报。',
+      position: 380,
+      length: 150
     },
     {
-      content: '下一阶段工作重点包括：强化理论武装、提升舆论引导能力、深化文明创建、压实意识形态责任、加强队伍建设等五个方面。',
-      position: 400,
-      length: 60
+      content: '填报周期为2025年1—11月。科研单位填报截止时间为2025年12月31日，有关行政部门报送截止时间为2026年1月20日。未按要求提交或科研诚信建设不力的单位将被列为重点监督检查对象；对年度报告弄虚作假的，将依法依规严肃处理。',
+      position: 560,
+      length: 160
     }
   ];
 
   const taskSuggestions: TaskSuggestion[] = [
     {
       id: 'task_1',
-      taskTitle: '深化理论学习',
-      taskContent: '持续深化党的创新理论学习，用习近平新时代中国特色社会主义思想凝心铸魂，通过中心组学习、专题研讨、线上培训等形式，推动党的二十大精神入脑入心。',
-      documentNumber: '宣字〔2025〕001号'
+      taskTitle: '按时完成年度报告填报',
+      taskContent: '科研单位在2025年12月31日前完成线上填报；有关行政部门在2026年1月20日前完成汇总报送，确保应报尽报。',
+      documentNumber: '国科办督〔2025〕113号'
     },
     {
       id: 'task_2',
-      taskTitle: '提升舆论引导能力',
-      taskContent: '围绕中心工作，加强主题策划，创新传播方式，提升主流媒体影响力，唱响时代主旋律。',
-      documentNumber: '宣字〔2025〕002号'
+      taskTitle: '加强组织领导与督促指导',
+      taskContent: '各有关部门和地方科技行政部门加强组织部署与督促指导，分析总结本系统、本地区建设成效，针对问题提出改进举措，落实管理监督责任。',
+      documentNumber: '国科办督〔2025〕113号'
     },
     {
       id: 'task_3',
-      taskTitle: '加强队伍建设',
-      taskContent: '优化人才结构，强化业务培训，打造一支政治过硬、本领高强、求实创新、能打胜仗的宣传思想工作队伍。',
-      documentNumber: '宣字〔2025〕003号'
+      taskTitle: '落实主体责任并强化结果运用',
+      taskContent: '科研单位对年度报告真实性、完整性、准确性负责；将年度报告作为监测评估依据，强化抽查与监督检查，对弄虚作假依法依规严肃处理。',
+      documentNumber: '国科办督〔2025〕113号'
     }
   ];
 
@@ -97,6 +107,22 @@ export async function generateSummary(
     summaryParagraphs,
     taskSuggestions
   };
+
+  // 生成启动延迟（演示用）：让“生成中”状态先展示一会儿
+  // 支持取消：若用户停止生成，这里会立即退出
+  const START_DELAY_MS = 2000;
+  if (START_DELAY_MS > 0) {
+    const startedAt = Date.now();
+    while (Date.now() - startedAt < START_DELAY_MS) {
+      if (signal?.aborted) {
+        return {
+          result,
+          status: 'stopped'
+        };
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
 
   // 模拟流式输出摘要内容（用于显示生成过程）
   const summaryText = `基本要素：
@@ -114,6 +140,9 @@ ${taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.taskContent}`).j
 
   const words = summaryText.split('');
   let currentContent = '';
+  // 流式输出节奏（演示用）：数值越大越慢
+  const STREAM_EVERY_N_CHARS = 6;
+  const STREAM_DELAY_MS = 45;
 
   try {
     for (let i = 0; i < words.length; i++) {
@@ -126,9 +155,9 @@ ${taskSuggestions.map((t, i) => `${i + 1}. ${t.taskTitle}：${t.taskContent}`).j
 
       currentContent += words[i];
       
-      if (i % 3 === 0 && onProgress) {
+      if (i % STREAM_EVERY_N_CHARS === 0 && onProgress) {
         onProgress(currentContent);
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise(resolve => setTimeout(resolve, STREAM_DELAY_MS));
       }
     }
 

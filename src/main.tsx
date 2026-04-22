@@ -3,9 +3,11 @@ import ReactDOM from 'react-dom/client';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { TextEditor } from './TextEditor';
 import { ReceiveEditor } from './ReceiveEditor';
+import { TranslateEditor } from './TranslateEditor';
 import { SealApplicationEditor } from './SealApplicationEditor';
 import { DocumentComparison } from './components/DocumentComparison';
 import { ComparisonDetail } from './components/ComparisonDetail';
+import { PersonalSettings } from './components/PersonalSettings';
 import { QuickNavigation } from './components/QuickNavigation';
 import { PasswordDialog } from './components/PasswordDialog';
 import './App.css';
@@ -86,7 +88,12 @@ const App: React.FC = () => {
         } />
         <Route path="/receive" element={
           <AppLayout>
-            <ReceiveEditor />
+            <ReceiveEditor enableTranslation={false} />
+          </AppLayout>
+        } />
+        <Route path="/translate" element={
+          <AppLayout>
+            <TranslateEditor />
           </AppLayout>
         } />
         <Route path="/seal-application" element={
@@ -102,6 +109,11 @@ const App: React.FC = () => {
         <Route path="/comparison/detail" element={
           <AppLayout>
             <ComparisonDetail />
+          </AppLayout>
+        } />
+        <Route path="/settings" element={
+          <AppLayout>
+            <PersonalSettings />
           </AppLayout>
         } />
         <Route path="*" element={<Navigate to="/" replace />} />

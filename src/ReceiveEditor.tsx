@@ -8,6 +8,7 @@ import { extractFieldInfo } from './services/aiService';
 import { smartFormatAdjust, analyzeFormat, FormatOptions } from './services/formatService';
 import { FormField, FillableField, FormatAnalysisResult, UploadedFile } from './types';
 import { AttachmentIssue } from './services/attachmentCheckService';
+import { RecognitionStep } from './components/FormRecognitionProgress';
 import './TextEditor.css';
 
 const initialFields: FormField[] = [
@@ -29,45 +30,96 @@ const initialFields: FormField[] = [
   { id: 'remarks', label: '备注', value: '', required: false, type: 'textarea', group: '基础信息', row: 10, span: 2 },
 ];
 
-export const ReceiveEditor: React.FC = () => {
+export const ReceiveEditor: React.FC<{ enableTranslation?: boolean }> = ({ enableTranslation = false }) => {
   const [fields, setFields] = useState<FormField[]>(initialFields);
-  const [editorContent, setEditorContent] = useState<string>(`<h1 style="text-align: center; font-weight: bold; font-size: 24px; margin: 24px 0; color: #004A86; letter-spacing: 2px; border-bottom: 2px solid #0069AC; padding-bottom: 8px;">关于2024年度工作总结的通知</h1>
+  const demoReceiveArticleHtml = `<p style="margin: 10px 0; text-align: center; line-height: 2; font-size: 14px; color: #333;">科学技术部办公厅文件</p>
+<p style="margin: 6px 0 18px 0; text-align: center; line-height: 2; font-size: 14px; color: #333;">国科办督〔2025〕113号</p>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">各部门、各单位：</p>
+<h1 style="text-align: center; font-weight: bold; font-size: 24px; margin: 24px 0; color: #004A86; letter-spacing: 2px; border-bottom: 2px solid #0069AC; padding-bottom: 8px;">科技部办公厅关于开展2025年科研诚信和作风学风建设年度报告有关工作的通知</h1>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">为全面总结2024年度工作，科学谋划2025年工作，现就做好年度工作总结有关事项通知如下：</p>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">科研诚信建设联席会议有关成员单位办公厅（室），各省、自治区、直辖市科技厅（委、局），新疆生产建设兵团科技局，科技项目主责单位，各有关单位：</p>
 
-<h2 style="font-weight: bold; font-size: 19px; margin: 18px 0; color: #0069AC; letter-spacing: 1px;">一、总结内容</h2>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">为深入贯彻落实党的二十届三中、四中全会和全国科技大会精神，建设世界一流创新生态和科研环境，依据《中华人民共和国科学技术进步法》，落实中共中央办公厅、国务院办公厅《关于进一步加强科研诚信建设的若干意见》《关于进一步弘扬科学家精神 加强作风和学风建设的意见》《关于加强科技伦理治理的意见》要求，科技部建立科研诚信和作风学风建设年度报告制度。结合2024年度报告工作开展情况，现就2025年度科研诚信和作风学风建设年度报告（以下简称“年度报告”）工作通知如下。</p>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（一）主要工作完成情况。全面梳理本部门、本单位2024年度各项工作任务完成情况，重点总结主要工作成效、亮点特色和创新做法。</p>
+<h2 style="font-weight: bold; font-size: 19px; margin: 18px 0; color: #0069AC; letter-spacing: 1px;">一、报告要求</h2>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（二）存在问题和不足。客观分析工作中存在的问题和不足，深入查找原因，提出改进措施。</p>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（一）报告主体</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">1. 科研单位：科研诚信建设联席会议有关成员单位直属从事科研活动的单位；各省（自治区、直辖市）及新疆生产建设兵团属从事科研活动的单位；承担国家科技计划（专项、基金等）项目及课题的单位。</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">2. 有关行政部门：科研诚信建设联席会议有关成员单位；各省（自治区、直辖市）及新疆生产建设兵团科技行政部门。</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">科技项目主责单位不单独报送年度报告，有关情况在开展相关项目监督检查的报告中体现。军队系统科研单位年度报告工作按中央军委科学技术委员会有关要求开展。</p>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（三）2025年工作思路。结合工作实际，提出2025年工作思路、目标任务和具体措施。</p>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（二）报告内容</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">1. 科研单位年度报告：主要包括本单位科研诚信和作风学风相关机构设置与职责、制度建设与管理、培训与宣传、违规行为自查等。</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">2. 有关行政部门年度报告：在汇总分析相关科研单位年度报告基础上，系统总结本系统、本地区在健全工作机制、完善政策制度、开展教育培训、严肃查处违规行为等方面的工作成效和存在问题，提出下一年度重点工作和举措。</p>
 
-<h2 style="font-weight: bold; font-size: 19px; margin: 18px 0; color: #0069AC; letter-spacing: 1px;">二、工作要求</h2>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（三）报告方式</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">采用线上填报方式。年度报告嵌入国家科技管理信息系统（以下简称“国科管系统”）公共服务平台（网址：service.most.gov.cn）。科研单位和有关行政部门通过单位管理员账号登录，进入“监督评估—科研诚信和作风学风年度报告”栏目填报，填报后系统自动合成年度报告文本。</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">无国科管系统账号的单位按程序申请；已有账号的将自动导入已有信息。2024年度报告中未发生变化的内容，本年度无需重复填报。</p>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（一）高度重视。各部门、各单位要高度重视年度工作总结，主要负责人要亲自组织、亲自把关，确保总结质量。</p>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（四）报告时间</p>
+<p style="margin: 6px 0; padding-left: 2em; line-height: 2; font-size: 14px; color: #333;">2025年度报告填报周期为2025年1—11月。科研单位填报截止时间为2025年12月31日，有关行政部门报送截止时间为2026年1月20日。</p>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（二）实事求是。总结要实事求是，客观全面，既要肯定成绩，也要指出问题，避免空话套话。</p>
+<h2 style="font-weight: bold; font-size: 19px; margin: 18px 0; color: #0069AC; letter-spacing: 1px;">二、组织实施</h2>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（三）按时报送。请各部门、各单位于2024年12月31日前将工作总结报送至集团办公室。</p>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（一）加强组织领导。各有关部门、地方科技行政部门要加强组织部署、指导督促本部门直属单位、本地区相关单位按时完成填报工作，做到应报尽报。认真分析总结本系统、本地区科研诚信和作风学风建设情况和成效，针对存在问题提出改进措施，落实管理监督责任。</p>
 
-<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">特此通知。</p>
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（二）落实主体责任。科研单位是科研诚信建设的第一责任主体，也是年度报告的责任主体，对年度报告的真实性、完整性、准确性负责。要建立由单位负责人牵头的工作机制，明确责任部门和负责人，按时完成年度报告报送工作。</p>
 
-<p style="margin: 30px 0 10px 0; text-align: right; line-height: 2; font-size: 14px; color: #333;">数科公司</p>
-<p style="margin: 10px 0; text-align: right; line-height: 2; font-size: 14px; color: #333;">2024年12月20日</p>`);
+<p style="margin: 10px 0; text-indent: 2em; line-height: 2; font-size: 14px; color: #333;">（三）强化结果运用。年度报告作为对科研单位履行科研诚信和作风学风建设主体责任情况进行监测和评估的重要依据。未按要求提交年度报告及科研诚信建设不力的单位，将被列为重点监督检查对象。科技部将结合科技监督工作以适当方式进行抽查；对年度报告弄虚作假的，一经查实将依法依规严肃处理。</p>
+
+<p style="margin: 30px 0 10px 0; text-align: right; line-height: 2; font-size: 14px; color: #333;">科学技术部办公厅</p>
+<p style="margin: 10px 0; text-align: right; line-height: 2; font-size: 14px; color: #333;">2025年11月25日</p>`;
+  // 收文页：初始不展示文章，上传正文文件后再展示
+  const [editorContent, setEditorContent] = useState<string>('');
+  const [isArticleLoading, setIsArticleLoading] = useState<boolean>(false);
+  const articleLoadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fillableFields, setFillableFields] = useState<FillableField[]>([]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [pasteDetected, setPasteDetected] = useState<boolean>(false);
+  const [recognitionStep, setRecognitionStep] = useState<RecognitionStep | null>(null);
+  const [isRecognitionFadingOut, setIsRecognitionFadingOut] = useState<boolean>(false);
+  const recognitionAbortRef = useRef<AbortController | null>(null);
+  // 记录错误发生时的步骤，用于在错误状态下正确显示错误节点
+  const lastActiveStepRef = useRef<RecognitionStep | null>(null);
   const [isAnalyzingFormat, setIsAnalyzingFormat] = useState<boolean>(false);
   const [formatAnalysis, setFormatAnalysis] = useState<FormatAnalysisResult | null>(null);
   const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState<boolean>(false);
+
+  // 收文智能填写配置（用于页面内快速切换）
+  const [smartFillEnabled, setSmartFillEnabled] = useState<boolean>(() => {
+    const saved = localStorage.getItem('settings.ai.receiveSmartFillEnabled');
+    return saved === null ? true : saved === 'true';
+  });
+  const [smartFillMode, setSmartFillMode] = useState<'quality' | 'speed'>(() => {
+    const saved = localStorage.getItem('settings.ai.receiveFormFillMode');
+    return saved === 'speed' || saved === 'quality' ? saved : 'quality';
+  });
   
   // 文件列表状态提升到父组件，避免组件重新挂载时丢失
   const [bodyFiles, setBodyFiles] = useState<UploadedFile[]>([]);
   const [attachmentFiles, setAttachmentFiles] = useState<UploadedFile[]>([]);
   const [referenceFiles, setReferenceFiles] = useState<UploadedFile[]>([]);
+
+  // 上传正文文件后再展示示例文章；若正文文件清空则隐藏
+  React.useEffect(() => {
+    if (articleLoadTimerRef.current) {
+      clearTimeout(articleLoadTimerRef.current);
+      articleLoadTimerRef.current = null;
+    }
+
+    if (bodyFiles.length > 0) {
+      setIsArticleLoading(true);
+      setEditorContent('');
+      articleLoadTimerRef.current = setTimeout(() => {
+        setEditorContent(prev => (prev && prev.trim() ? prev : demoReceiveArticleHtml));
+        setIsArticleLoading(false);
+        articleLoadTimerRef.current = null;
+      }, 2000);
+    } else {
+      setEditorContent('');
+      setIsArticleLoading(false);
+    }
+  }, [bodyFiles.length]);
   
   // 语言检测状态
   const [isDetectingLanguage, setIsDetectingLanguage] = useState<boolean>(false);
@@ -135,6 +187,56 @@ export const ReceiveEditor: React.FC = () => {
     setPasteDetected(true);
     setIsProcessing(true);
     setFillableFields([]);
+    setRecognitionStep('upload');
+  }, []);
+
+  // 处理步骤更新
+  const handleRecognitionStepChange = useCallback((step: RecognitionStep) => {
+    setRecognitionStep(step);
+    // 记录最后一个活跃的步骤（排除 'complete'、'error'、'timeout'）
+    if (step !== 'complete' && step !== 'error' && step !== 'timeout') {
+      lastActiveStepRef.current = step;
+    }
+  }, []);
+
+  // 处理终止识别
+  const handleRecognitionCancel = useCallback(() => {
+    // 中止正在进行的识别
+    if (recognitionAbortRef.current) {
+      recognitionAbortRef.current.abort();
+      recognitionAbortRef.current = null;
+    }
+    // 如果正在淡出，先停止淡出动画
+    if (isRecognitionFadingOut) {
+      setIsRecognitionFadingOut(false);
+    }
+    setRecognitionStep(null);
+    setPasteDetected(false);
+    setIsProcessing(false);
+    setFillableFields([]);
+  }, [isRecognitionFadingOut]);
+
+  // 处理识别错误
+  const handleRecognitionError = useCallback((error: Error | 'timeout') => {
+    setPasteDetected(false);
+    setIsProcessing(false);
+    if (error === 'timeout') {
+      setRecognitionStep('timeout');
+    } else {
+      setRecognitionStep('error');
+    }
+    
+    // 5秒后自动关闭错误提示
+    setTimeout(() => {
+      setRecognitionStep(null);
+      setFillableFields([]);
+      lastActiveStepRef.current = null;
+    }, 5000);
+  }, []);
+
+  // 获取 AbortSignal
+  const getRecognitionAbortSignal = useCallback(() => {
+    return recognitionAbortRef.current?.signal;
   }, []);
 
   // 处理语言检测开始
@@ -209,35 +311,50 @@ export const ReceiveEditor: React.FC = () => {
   }, []);
 
   // 处理文件识别结果
-  const handleFileRecognized = useCallback(async (fillableFields: FillableField[]) => {
+  const handleFileRecognized = useCallback((fillableFields: FillableField[]) => {
     if (fillableFields.length === 0) {
       setPasteDetected(false);
       setIsProcessing(false);
+      setRecognitionStep(null);
       return;
     }
 
-    try {
-      // 先设置fillableFields用于显示提示
-      setFillableFields(fillableFields);
+    console.log('[识别完成] 开始处理，此时UI应该已经显示完成状态（所有节点都是绿色对勾）');
+    
+    // 注意：recognitionStep 已经在 FileInfoGroup 中设置为 'complete' 了
+    // 这里不需要再次设置，只需要处理字段填充和倒计时逻辑
+    
+    // 设置fillableFields用于显示提示
+    setFillableFields(fillableFields);
+    
+    // 自动填充所有识别到的字段
+    fillableFields.forEach(fillable => {
+      setFields(prev => prev.map(f => 
+        f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
+      ));
+    });
+    
+    // 停止处理状态
+    setIsProcessing(false);
+    
+    // 此时UI已经显示完成状态（所有节点都是绿色对勾）
+    // 立即开始3秒倒计时，从用户看到完成状态后开始计时
+    console.log('[识别完成] 开始3秒倒计时（从完成状态显示后开始），当前时间:', new Date().toLocaleTimeString());
+    
+    // 3秒后开始淡出动画（给用户足够时间看到完成状态）
+    setTimeout(() => {
+      console.log('[识别完成] 3秒倒计时结束，开始淡出，当前时间:', new Date().toLocaleTimeString());
+      setIsRecognitionFadingOut(true);
       
-      // 然后自动填充所有识别到的字段
-      fillableFields.forEach(fillable => {
-        setFields(prev => prev.map(f => 
-          f.id === fillable.fieldId ? { ...f, value: fillable.extractedValue } : f
-        ));
-      });
-      
-      // 3秒后清空fillableFields并隐藏提示
+      // 0.5秒淡出动画后，清空状态并隐藏提示
       setTimeout(() => {
+        console.log('[识别完成] 淡出完成，隐藏提示');
         setFillableFields([]);
         setPasteDetected(false);
-      }, 3000);
-    } catch (error) {
-      console.error('文件识别处理失败:', error);
-      setPasteDetected(false);
-    } finally {
-      setIsProcessing(false);
-    }
+        setRecognitionStep(null);
+        setIsRecognitionFadingOut(false);
+      }, 500);
+    }, 3000);
   }, []);
 
   // 处理智能拟稿插入/覆盖
@@ -259,8 +376,8 @@ export const ReceiveEditor: React.FC = () => {
     setIsAnalyzingFormat(true);
     setFormatAnalysis(null);
 
-    // 如果有空字段，进行字段识别
-    if (emptyFields.length > 0) {
+    // 如果有空字段，进行字段识别（可关闭智能填写）
+    if (smartFillEnabled && emptyFields.length > 0) {
       setPasteDetected(true);
       setIsProcessing(true);
       setFillableFields([]);
@@ -320,7 +437,7 @@ export const ReceiveEditor: React.FC = () => {
       setIsAnalyzingFormat(false);
       setFormatAnalysis(null);
     }
-  }, [fields, handleFieldChange]);
+  }, [fields, smartFillEnabled, handleFieldChange]);
 
   return (
     <div className="text-editor-container">
@@ -337,6 +454,12 @@ export const ReceiveEditor: React.FC = () => {
             onFileRecognitionStart={handleFileRecognitionStart}
             setPasteDetected={setPasteDetected}
             setIsProcessing={setIsProcessing}
+            recognitionStep={recognitionStep}
+            onRecognitionStepChange={handleRecognitionStepChange}
+            onRecognitionCancel={handleRecognitionCancel}
+            recognitionAbortSignal={getRecognitionAbortSignal()}
+            onRecognitionError={handleRecognitionError}
+            lastActiveStep={lastActiveStepRef.current}
             bodyFiles={bodyFiles}
             attachmentFiles={attachmentFiles}
             referenceFiles={referenceFiles}
@@ -350,6 +473,17 @@ export const ReceiveEditor: React.FC = () => {
             onSubmit={handleSubmit}
             isCheckingAttachments={isCheckingAttachments}
             isReceivePage={true}
+            enableTranslation={enableTranslation}
+            smartFillEnabled={smartFillEnabled}
+            smartFillMode={smartFillMode}
+            onSmartFillEnabledChange={(v) => {
+              setSmartFillEnabled(v);
+              localStorage.setItem('settings.ai.receiveSmartFillEnabled', String(v));
+            }}
+            onSmartFillModeChange={(mode) => {
+              setSmartFillMode(mode);
+              localStorage.setItem('settings.ai.receiveFormFillMode', mode);
+            }}
           />
         </div>
         <div className={`right-panel ${isLeftPanelCollapsed ? 'expanded' : ''}`}>
@@ -372,6 +506,14 @@ export const ReceiveEditor: React.FC = () => {
             showOnlySummary={true}
             hideToolbarSecondary={true}
           />
+          {isArticleLoading && (
+            <div className="receive-article-loading-overlay" aria-label="loading">
+              <div className="receive-article-loading-card">
+                <div className="receive-article-loading-spinner" />
+                <div className="receive-article-loading-text">正在加载正文预览…</div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       

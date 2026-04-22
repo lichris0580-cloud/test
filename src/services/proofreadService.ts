@@ -15,6 +15,91 @@ export async function detectProofreadErrors(content: string): Promise<ProofreadE
     return errors;
   }
 
+  const text = content;
+
+  // 发文页（放假通知）演示：固定核稿结果，不随机
+  const isSpringFestivalNotice =
+    /关于2026年春节放假安排的通知/.test(text) ||
+    (/春节/.test(text) && /放假时间安排/.test(text) && /值班值守/.test(text));
+
+  if (isSpringFestivalNotice) {
+    const pushByMatch = (opts: {
+      id: string;
+      original: string;
+      suggested: string;
+      reason: string;
+      type?: ProofreadError['errorType'];
+      occurrence?: number;
+    }) => {
+      const { id, original, suggested, reason, type = 'other', occurrence = 0 } = opts;
+      let fromIndex = 0;
+      let index = -1;
+      for (let i = 0; i <= occurrence; i++) {
+        index = text.indexOf(original, fromIndex);
+        if (index === -1) break;
+        fromIndex = index + Math.max(1, original.length);
+      }
+      if (index === -1) return;
+
+      errors.push({
+        id,
+        originalText: original,
+        suggestedText: suggested,
+        errorType: type,
+        errorReason: reason,
+        position: index,
+        length: original.length
+      });
+    };
+
+    // 1) 文号里的占位符（×）演示
+    pushByMatch({
+      id: 'spring_doc_number',
+      original: '国办发明电〔2025〕×号',
+      suggested: '国办发明电〔2025〕1号',
+      reason: '规范性表达（文号需使用正式编号）',
+      type: 'other'
+    });
+
+    // 2) 放假时间表述（演示“补全时间区间”）
+    pushByMatch({
+      id: 'spring_holiday_range',
+      original: '2026年春节放假时间为：2026年1月28日（星期三）。',
+      suggested: '2026年春节放假时间为：2026年1月28日（星期三）至2月3日（星期二）。',
+      reason: '信息完整性（建议补全放假起止时间）',
+      type: 'other'
+    });
+
+    // 3) 用语更规范
+    pushByMatch({
+      id: 'spring_report_wording',
+      original: '第一时间按程序报告',
+      suggested: '第一时间按规定程序报告',
+      reason: '措辞规范（公文常用“规定程序”）',
+      type: 'grammar'
+    });
+
+    // 4) 风险提示更完整
+    pushByMatch({
+      id: 'spring_report_complete',
+      original: '严禁迟报、漏报、瞒报',
+      suggested: '严禁迟报、漏报、瞒报、谎报',
+      reason: '完整性（常见表述包含“谎报”）',
+      type: 'other'
+    });
+
+    // 5) 主送对象建议加“请”更符合行文习惯（演示）
+    pushByMatch({
+      id: 'spring_main_recipient_hint',
+      original: '集团总部各部门、各子公司、直属单位：',
+      suggested: '集团总部各部门、各子公司、直属单位：\n请遵照执行。',
+      reason: '行文习惯（可增加执行提示语）',
+      type: 'other'
+    });
+
+    return errors.sort((a, b) => a.position - b.position);
+  }
+
   // 模拟检测常见错误
   // 1. 音/形相似错误
   const similarSoundErrors = [
@@ -34,7 +119,6 @@ export async function detectProofreadErrors(content: string): Promise<ProofreadE
 
   // 检测错误
   let errorId = 0;
-  const text = content;
 
   // 检测音/形相似错误
   similarSoundErrors.forEach(({ original, suggested, reason }) => {
